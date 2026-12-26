@@ -243,7 +243,7 @@ async function endQuarter(): Promise<void> {
     S.call = null;
     rivalCall(before, res.view, res.report);
     recordRivalMoves(res.report, res.rivalActions);
-    S.mood = rivalMoods(before, res.view, res.report);
+    S.mood = rivalMoods(res.view, res.report);
     const r = biggestRegion(res.view, UI.region);
     moments = quarterMoments(before, res.view, res.report, r);
     UI.confirm = null;

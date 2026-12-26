@@ -7,7 +7,6 @@ import { money } from '../format.js';
 import type { Mood } from './companies.js';
 import type { Moment } from './cine.js';
 import { AWARD_TEXT, REGION_TEXT } from '../texts.js';
-import { byRank } from './rivals.js';
 
 const MW_MARKS = [100, 250, 500, 1000, 2000];
 
@@ -20,11 +19,19 @@ export function biggestRegion(v: PlayerView, fallback: RegionKey): RegionKey {
   return big.mw ? big.r : fallback;
 }
 
-const rankOf = (v: PlayerView): number =>
-  v.players
-    .slice()
-    .sort(byRank)
-    .findIndex((p) => p.id === v.playerId) + 1;
+/**
+ * Net worth of player `id` at the end of a quarter: `back` 0 is the quarter just played, 1 the one before.
+ * The worth during a turn is no reference, it dips while the player builds.
+ */
+const worthAt = (v: PlayerView, id: number, back: number): number | null => {
+  const h = v.players[id]!.hist;
+  return h.length > back ? (h[h.length - 1 - back] ?? null) : null;
+};
+/** The player's rank among the companies still in the game at the end of that quarter. */
+const rankAt = (v: PlayerView, back: number): number => {
+  const mine = worthAt(v, v.playerId, back) ?? 0;
+  return 1 + v.players.filter((p) => p.id !== v.playerId && (worthAt(v, p.id, back) ?? -Infinity) > mine).length;
+};
 const ownMw = (v: PlayerView): number =>
   v.sites.filter((x) => x.owner === v.playerId && operating(x)).reduce((a, x) => a + x.mw, 0);
 
@@ -33,9 +40,9 @@ export function quarterMoments(before: PlayerView, after: PlayerView, rep: Quart
   const me = after.playerId,
     name = after.me.name,
     out: Moment[] = [];
-  const r0 = rankOf(before),
-    r1 = rankOf(after);
-  if (!after.over && r1 < r0)
+  const r0 = rankAt(after, 1),
+    r1 = rankAt(after, 0);
+  if (!after.over && after.players[me]!.hist.length > 1 && r1 < r0)
     out.push(
       r1 === 1
         ? {
@@ -88,14 +95,14 @@ export function quarterMoments(before: PlayerView, after: PlayerView, rep: Quart
 }
 
 /** How each rival CEO looks after the quarter. */
-export function rivalMoods(before: PlayerView, after: PlayerView, rep: QuarterReport): Record<number, Mood> {
+export function rivalMoods(after: PlayerView, rep: QuarterReport): Record<number, Mood> {
   const me = after.playerId,
     mood: Record<number, Mood> = {};
-  const worth = (v: PlayerView, id: number) => v.players[id]!.worth;
+  const w = (id: number, back: number) => worthAt(after, id, back) ?? 0;
   for (const p of after.players) {
-    if (p.id === me || p.out) continue;
-    const overtook = worth(before, p.id) <= worth(before, me) && worth(after, p.id) > worth(after, me),
-      fell = worth(before, p.id) > worth(before, me) && worth(after, p.id) <= worth(after, me);
+    if (p.id === me || p.out || p.hist.length < 2) continue;
+    const overtook = w(p.id, 1) <= w(me, 1) && w(p.id, 0) > w(me, 0),
+      fell = w(p.id, 1) > w(me, 1) && w(p.id, 0) <= w(me, 0);
     if (overtook) mood[p.id] = 'grin';
     if (fell) mood[p.id] = 'sad';
   }

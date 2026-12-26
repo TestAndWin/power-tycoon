@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import type { PlayerView, QuarterReport } from '@power-tycoon/engine';
+import { quarterMoments, rivalMoods } from '../src/ui/moments.js';
+
+/** A view with the worth history of players 0 (human) and 1; only what the moments read. */
+const view = (h0: number[], h1: number[]): PlayerView =>
+  ({
+    playerId: 0,
+    over: null,
+    me: { name: 'Deichwatt AG' },
+    sites: [],
+    players: [h0, h1].map((hist, id) => ({
+      id,
+      name: id ? 'Rival' : 'Deichwatt AG',
+      out: false,
+      worth: hist.at(-1),
+      hist,
+    })),
+  }) as unknown as PlayerView;
+const rep = { events: [] } as unknown as QuarterReport;
+const headlines = (v: PlayerView) => quarterMoments(v, v, rep, 'nd').map((m) => m.headline);
+
+describe('quarterMoments', () => {
+  it('celebrates taking the lead at the end of a quarter', () => {
+    expect(headlines(view([30, 50], [40, 45]))).toEqual(['Deichwatt AG übernimmt die Spitze']);
+  });
+  it('stays quiet when the player led at the end of the last quarter already', () => {
+    // building during the turn may push the worth below the rival for a while: no reference
+    expect(headlines(view([50, 60], [40, 45]))).toEqual([]);
+  });
+});
+
+describe('rivalMoods', () => {
+  it('compares the worth at the ends of the quarters', () => {
+    expect(rivalMoods(view([50, 60], [40, 70]), rep)).toEqual({ 1: 'grin' });
+    expect(rivalMoods(view([50, 60], [40, 45]), rep)).toEqual({});
+  });
+});
