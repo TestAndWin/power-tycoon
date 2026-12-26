@@ -27,6 +27,14 @@ const worthAt = (v: PlayerView, id: number, back: number): number | null => {
   const h = v.players[id]!.hist;
   return h.length > back ? (h[h.length - 1 - back] ?? null) : null;
 };
+/** Rivals that were behind the player at the end of the last quarter and are ahead at the end of this one. */
+export function overtakers(v: PlayerView): number[] {
+  const me = v.playerId,
+    w = (id: number, back: number) => worthAt(v, id, back) ?? 0;
+  return v.players
+    .filter((p) => p.id !== me && !p.out && p.hist.length > 1 && w(p.id, 1) <= w(me, 1) && w(p.id, 0) > w(me, 0))
+    .map((p) => p.id);
+}
 /** The player's rank among the companies still in the game at the end of that quarter. */
 const rankAt = (v: PlayerView, back: number): number => {
   const mine = worthAt(v, v.playerId, back) ?? 0;

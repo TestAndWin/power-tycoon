@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerView, QuarterReport } from '@power-tycoon/engine';
-import { quarterMoments, rivalMoods } from '../src/ui/moments.js';
+import { overtakers, quarterMoments, rivalMoods } from '../src/ui/moments.js';
 
 /** A view with the worth history of players 0 (human) and 1; only what the moments read. */
 const view = (h0: number[], h1: number[]): PlayerView =>
@@ -34,5 +34,12 @@ describe('rivalMoods', () => {
   it('compares the worth at the ends of the quarters', () => {
     expect(rivalMoods(view([50, 60], [40, 70]), rep)).toEqual({ 1: 'grin' });
     expect(rivalMoods(view([50, 60], [40, 45]), rep)).toEqual({});
+  });
+});
+
+describe('overtakers', () => {
+  it('names a rival who passed the player between two quarter ends', () => {
+    expect(overtakers(view([50, 60], [40, 70]))).toEqual([1]);
+    expect(overtakers(view([30, 60], [40, 70]))).toEqual([]);
   });
 });

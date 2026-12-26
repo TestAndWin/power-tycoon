@@ -47,7 +47,7 @@ import {
   showStart,
 } from './ui/index.js';
 import { playBuild, playConnect, playFinale, showFrontPage, type Moment } from './ui/cine.js';
-import { biggestRegion, quarterMoments, rivalMoods } from './ui/moments.js';
+import { biggestRegion, overtakers, quarterMoments, rivalMoods } from './ui/moments.js';
 import { recordRivalMoves } from './ui/rivals.js';
 
 /** Game length in years of a running game (for the "new game" dialog). */
@@ -179,7 +179,7 @@ function react(events: GameEvent[]): void {
 }
 
 /** A rival CEO calls after the quarter: after a trick on the player, a won cable duel or overtaking. */
-function rivalCall(before: PlayerView, after: PlayerView, rep: QuarterReport): void {
+function rivalCall(after: PlayerView, rep: QuarterReport): void {
   const me = after.playerId;
   for (const e of rep.events) {
     if (e.type === 'trickSucceeded' && e.targetId === me && e.actorId !== null && e.actorId !== me && !e.caught) {
@@ -193,11 +193,8 @@ function rivalCall(before: PlayerView, after: PlayerView, rep: QuarterReport): v
       return;
     }
   }
-  const mine = (v: PlayerView) => v.players[me]!.worth;
-  const passed = after.players.find(
-    (p) => p.id !== me && !p.out && before.players[p.id]!.worth <= mine(before) && p.worth > mine(after),
-  );
-  if (passed) S.call = { pid: passed.id, kind: 'overtook' };
+  const passed = overtakers(after)[0];
+  if (passed !== undefined) S.call = { pid: passed, kind: 'overtook' };
 }
 
 /** Sends one action; plays minigame challenges until the flow is finished. */
@@ -241,7 +238,7 @@ async function endQuarter(): Promise<void> {
     S.view = res.view;
     UI.folder = null;
     S.call = null;
-    rivalCall(before, res.view, res.report);
+    rivalCall(res.view, res.report);
     recordRivalMoves(res.report, res.rivalActions);
     S.mood = rivalMoods(res.view, res.report);
     const r = biggestRegion(res.view, UI.region);
