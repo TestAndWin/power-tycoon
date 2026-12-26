@@ -22,7 +22,7 @@ import { closeModal, modalLocked, openModal, toast } from './modal.js';
 import { registerScenes, setHover } from './scene/index.js';
 import { drinkCoffee, toggleLamp, touchPlant } from './scene/office.js';
 import { SND, toggleSound } from './sound.js';
-import { $, isPhone, S, UI } from './state.js';
+import { $, isPhone, RMO, S, UI } from './state.js';
 import {
   decisionResultText,
   DEPT_TEXT,
@@ -46,6 +46,8 @@ import {
   showRules,
   showStart,
 } from './ui/index.js';
+import { playBuild, playConnect, playFinale, playQuarter, showFrontPage, type Moment } from './ui/cine.js';
+import { biggestRegion, quarterMoments, rivalMoods } from './ui/moments.js';
 import { recordRivalMoves } from './ui/rivals.js';
 
 /** Game length in years of a running game (for the "new game" dialog). */
@@ -82,14 +84,20 @@ function react(events: GameEvent[]): void {
         if (e.quarters)
           toast('Antrag gestellt. Bescheid in ' + e.quarters + ' Quartal' + (e.quarters > 1 ? 'en' : '') + '.');
         break;
-      case 'plantBuilt':
+      case 'plantBuilt': {
+        const x = v.sites.find((s) => s.id === e.siteId)!;
         SND.clank();
-        showBuilt(v.sites.find((s) => s.id === e.siteId)!);
+        void playBuild(x).then(() => showBuilt(S.view!.sites.find((s) => s.id === e.siteId) ?? x));
         break;
-      case 'gridConnected':
-        SND.zap();
-        toast('Am Netz!');
+      }
+      case 'gridConnected': {
+        const x = v.sites.find((s) => s.id === e.siteId)!;
+        if (RMO) {
+          SND.zap();
+          toast('Am Netz!');
+        } else void playConnect(x);
         break;
+      }
       case 'gridConnectFailed':
         toast('Anschluss gescheitert.');
         break;
@@ -235,15 +243,36 @@ async function endQuarter(): Promise<void> {
     S.call = null;
     rivalCall(before, res.view, res.report);
     recordRivalMoves(res.report, res.rivalActions);
+    S.mood = rivalMoods(before, res.view, res.report);
+    const r = biggestRegion(res.view, UI.region);
+    moments = quarterMoments(before, res.view, res.report, r);
     UI.confirm = null;
-    S.busy = false;
     render();
+    await playQuarter(res.report, res.view, r);
+    S.busy = false;
+    renderTop();
     showReport(res.report, res.rivalActions);
   } catch (e) {
     S.busy = false;
     render();
     handleError(e);
   }
+}
+
+/** Milestones of the last quarter, shown as front pages once the report is closed. */
+let moments: Moment[] = [];
+
+/** After the report: the milestones on the front page, then the finale or the phone. */
+async function afterReport(): Promise<void> {
+  const v = S.view;
+  if (!v) return;
+  const list = moments;
+  moments = [];
+  for (const m of list) await showFrontPage(m, v);
+  if (v.over) {
+    await playFinale(v);
+    showEnd();
+  } else if (v.me.decision || S.call) SND.buzz();
 }
 
 async function startGame(): Promise<void> {
@@ -338,8 +367,7 @@ const A: Record<string, (v: string, el: HTMLElement) => void> = {
   endQuarter: () => void endQuarter(),
   closeReport: () => {
     closeModal();
-    if (S.view?.over) showEnd();
-    else if (S.view?.me.decision || S.call) SND.buzz();
+    void afterReport();
   },
   closeModal: () => closeModal(),
   newGameDlg: () => showStart(false, S.view?.me.name, yearsOf(S.view)),

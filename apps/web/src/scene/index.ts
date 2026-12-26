@@ -17,7 +17,10 @@ import {
   drawVignette,
   noiseCanvas,
 } from './effects.js';
-import type { Ctx, Frame } from './frame.js';
+import type { SiteView } from '@power-tycoon/engine';
+import { drawGridFlow, drawSubstation } from './flow.js';
+import type { Ctx, Frame, Plot } from './frame.js';
+import { drawLife } from './life.js';
 import { geo, quad } from './geometry.js';
 import { drawFarScenery, drawGround } from './landscape.js';
 import { drawObject, drawOwnerFlag } from './objects.js';
@@ -35,6 +38,35 @@ interface Scene {
   r: Frame['r'];
   mini: boolean;
   pat?: CanvasPattern | null;
+  /** Cinematic settings of this canvas (`data-fx`), see `setSceneFx`. */
+  fx?: SceneFx;
+}
+
+/**
+ * A cinematic scene: its own clock, a time lapse, a camera move onto one plot, per-site overrides and
+ * extra drawing on top. Registered under a key and picked up by a canvas with `data-fx="<key>"`.
+ */
+export interface SceneFx {
+  /** performance.now() when the shot started. */
+  start: number;
+  /** Speed of the day/night cycle (time lapse); other animations run at `anim`. */
+  day?: number;
+  /** Time of day at the start (0..1, sunrise at 0, sunset at 0.5); otherwise the running clock's. */
+  dayAt?: number;
+  anim?: number;
+  /** Camera: plot to look at and zoom factor over the seconds since the start. */
+  focus?: string;
+  zoom?: (s: number) => number;
+  /** Changes a site for this frame (e.g. not yet connected, not yet built). */
+  site?: (x: SiteView, s: number) => SiteView | null;
+  /** Drawn after the objects, in scene coordinates (zoomed with the camera). */
+  over?: (fr: Frame, plots: Plot[], s: number) => void;
+}
+const FX = new Map<string, SceneFx>();
+/** Registers (or with null removes) the cinematic settings for canvases with `data-fx="key"`. */
+export function setSceneFx(key: string, fx: SceneFx | null): void {
+  if (fx) FX.set(key, fx);
+  else FX.delete(key);
 }
 
 const SC: Scene[] = [];
@@ -96,7 +128,8 @@ export function registerScenes(): void {
     const ctx = cv.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    SC.push({ cv, ctx, W, H, r: cv.dataset.scene as Frame['r'], mini: !!cv.dataset.mini });
+    const fx = cv.dataset.fx ? FX.get(cv.dataset.fx) : undefined;
+    SC.push({ cv, ctx, W, H, r: cv.dataset.scene as Frame['r'], mini: !!cv.dataset.mini, ...(fx ? { fx } : {}) });
     if (cleared) fresh.push(SC[SC.length - 1]!);
   });
   readCols();
@@ -124,10 +157,10 @@ function loop(now: number): void {
 }
 
 /** Time of day, light and everything else that is the same for all layers of one frame. */
-function frame(sc: Scene, t: number, q: number): Frame {
+function frame(sc: Scene, t: number, q: number, tDay = t): Frame {
   const { ctx, W, H, r, mini } = sc,
     se = SEASONS[q]!;
-  const p = RMO ? 0.27 : (t / 150 + 0.18) % 1,
+  const p = RMO ? 0.27 : (tDay / 150 + 0.18) % 1,
     e = Math.sin(p * Math.PI * 2),
     d = clamp(e * 2 + 0.8, 0, 1);
   const low = p < 0.5 ? clamp(1 - e * 1.7, 0, 1) : 0; // morning/evening light
@@ -162,10 +195,40 @@ function frame(sc: Scene, t: number, q: number): Frame {
 }
 
 function drawScene(sc: Scene, t: number): void {
-  const view = S.view;
-  const sites = view ? view.sites.filter((x) => x.r === sc.r) : [];
-  const fr = frame(sc, t, view ? view.q : 0);
-  const plots = sites.map((x) => ({ x, qd: quad(fr.g, x.i) }));
+  const view = S.view,
+    fx = sc.fx;
+  // a cinematic shot runs on its own clock from its start
+  const s = fx ? Math.max(0, (performance.now() - fx.start) / 1000) : 0;
+  const tA = fx ? (fx.start - T0) / 1000 + s * (fx.anim ?? 1) : t,
+    tD = fx ? (fx.dayAt !== undefined ? (fx.dayAt - 0.18) * 150 : (fx.start - T0) / 1000) + s * (fx.day ?? 1) : t;
+  let sites = view ? view.sites.filter((x) => x.r === sc.r) : [];
+  if (fx?.site) sites = sites.map((x) => fx.site!(x, s)).filter((x): x is SiteView => !!x);
+  const fr = frame(sc, tA, view ? view.q : 0, tD);
+  const plots: Plot[] = sites.map((x) => ({ x, qd: quad(fr.g, x.i) }));
+  const ctx = sc.ctx;
+  ctx.save();
+  if (fx?.focus && fx.zoom) {
+    const fp = plots.find((p) => p.x.id === fx.focus);
+    const z = fx.zoom(s);
+    if (fp && z !== 1) {
+      // move the plot towards the centre while zooming in
+      const k = (z - 1) / z,
+        cx = fp.qd.cx * k + (sc.W / 2) * (1 - k),
+        cy = (fp.qd.cy - fp.qd.bw * 0.2) * k + (sc.H / 2) * (1 - k);
+      ctx.translate(sc.W / 2, sc.H / 2);
+      ctx.scale(z, z);
+      ctx.translate(-cx, -cy);
+    }
+  }
+  drawWorld(sc, fr, plots);
+  if (fx?.over) fx.over(fr, plots, s);
+  drawAviationLights(fr);
+  ctx.restore();
+  drawVignette(fr);
+}
+
+function drawWorld(sc: Scene, fr: Frame, plots: Plot[]): void {
+  const congested = gridCongested(fr.r, plots);
   const clouds = drawSky(fr);
   drawFarScenery(fr);
   drawGround(fr);
@@ -175,12 +238,21 @@ function drawScene(sc: Scene, t: number): void {
   drawTexture(fr, sc.pat);
   drawPlotFrames(fr, plots);
   drawNightFrames(fr, plots);
+  if (!fr.mini) {
+    drawGridFlow(fr, plots, congested);
+    drawSubstation(fr);
+  }
   // objects back to front
   for (const plot of plots) drawObject(fr, plot);
   for (const plot of plots) drawOwnerFlag(fr, plot);
+  if (!fr.mini) drawLife(fr, plots);
   drawCloudShadows(fr, clouds);
   drawAtmosphere(fr);
   drawNightLights(fr);
-  drawVignette(fr);
-  drawAviationLights(fr);
+}
+
+/** The region's grid is full (or plants are curtailed): the power queues up. */
+function gridCongested(r: Frame['r'], plots: Plot[]): boolean {
+  const g = S.view?.grid[r];
+  return plots.some((p) => p.x.curtail > 0) || (!!g && g.free <= 0);
 }

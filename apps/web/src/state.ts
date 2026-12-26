@@ -24,6 +24,8 @@ export const S = {
   rivalMoves: {} as Record<number, { d: string; text: string }[]>,
   /** A rival CEO on the phone (after a confrontation or an overtaking), until the player hangs up. */
   call: null as { pid: number; kind: 'overtook' | 'duelWon' | 'caught' | 'tricked' } | null,
+  /** How each rival CEO looks after the last quarter (grin after a blow against the player, sad when caught). */
+  mood: {} as Record<number, 'grin' | 'sad' | null>,
 };
 
 /** Phone layout: tabs instead of the office with its objects. */

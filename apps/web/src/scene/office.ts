@@ -6,6 +6,7 @@
 import type { HqLevel, RegionKey } from '@power-tycoon/engine';
 import { money } from '../format.js';
 import { RMO } from '../state.js';
+import { FACE } from '../ui/companies.js';
 import { mix } from './color.js';
 import { SEASONS } from './palette.js';
 
@@ -1054,8 +1055,24 @@ function map(d: OfficeData): void {
       z.label === 'NORDSEE' ? '#2f5f78' : INK,
       'center',
     );
-  // sites as pins, spread over the region's zone on a golden-angle spiral
+  // sites as pins, spread over the region's zone on a golden-angle spiral; new ones drop onto the map
+  // once no dialog covers the office any more
+  if (d.turn < pinTurn) pinInit = false;
+  const first = !pinInit || RMO,
+    covered = !!document.querySelector('#modal:not([hidden]), .cine');
+  let fresh = 0;
+  if (first) pinSeen.clear();
+  pinInit = true;
+  pinTurn = d.turn;
   for (const p of d.pins) {
+    const key = p.r + p.i + ':' + p.owner;
+    if (!pinSeen.has(key)) {
+      if (first) pinSeen.set(key, -99);
+      else if (covered) continue;
+      else pinSeen.set(key, T + 0.25 + fresh++ * 0.22);
+    }
+    const age = T - pinSeen.get(key)!;
+    if (age < 0) continue;
     const z = ZONES[p.r],
       a = p.i * 2.39996,
       k = Math.sqrt((p.i + 0.5) / 16) * 0.85;
@@ -1069,10 +1086,25 @@ function map(d: OfficeData): void {
       c.lineWidth = 3;
       c.stroke();
     }
-    line(px, py, px, py - 10, INK, 2);
-    shape(circ(px, py - 12, 6.5), d.colors[p.owner] ?? INK, 2.2);
+    // drop with a little bounce and a ring where it lands
+    const fall = Math.min(1, age / 0.45),
+      lift = age < 0.45 ? (1 - fall * fall) * 70 : age < 0.7 ? Math.sin(((age - 0.45) / 0.25) * Math.PI) * 6 : 0;
+    if (age > 0.4 && age < 1.1) {
+      const f = (age - 0.4) / 0.7;
+      c.beginPath();
+      c.ellipse(px, py, 4 + f * 18, 2 + f * 7, 0, 0, 7);
+      c.strokeStyle = `rgba(42,32,22,${0.5 * (1 - f)})`;
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    line(px, py - lift, px, py - 10 - lift, INK, 2);
+    shape(circ(px, py - 12 - lift, 6.5), d.colors[p.owner] ?? INK, 2.2);
   }
 }
+/** When each pin (region, index, owner) appeared on the wall map (animation clock), and the turn seen. */
+const pinSeen = new Map<string, number>();
+let pinTurn = 0,
+  pinInit = false;
 function monitor(d: OfficeData): void {
   const c = ctx!;
   shape(rr(650, 116, 272, 186, 12), '#3a3530', 3, 7);
@@ -1183,6 +1215,7 @@ function shelf(d: OfficeData): void {
       c.arc(cx, cy, 31, 0, 7);
       c.clip();
       c.drawImage(im, cx - 31, cy - 31, 62, 62);
+      blink(r.id, cx, cy, i);
       c.restore();
     }
     c.beginPath();
@@ -1191,6 +1224,24 @@ function shelf(d: OfficeData): void {
     c.lineWidth = 2.5;
     c.stroke();
   });
+}
+/** Now and then a rival on the wall blinks (eyelids over the portrait image, 62 px for its 80 px viewBox). */
+function blink(pid: number, cx: number, cy: number, i: number): void {
+  const f = FACE[pid];
+  if (!f || RMO) return;
+  const period = 4.2 + i * 1.3;
+  if ((T + i * 1.7) % period > 0.14) return;
+  const c = ctx!,
+    k = 62 / 80,
+    y = cy - 31 + f.eyeY * k;
+  for (const dx of [-5.5, 5.5]) {
+    const x = cx - 31 + (40 + dx) * k;
+    c.fillStyle = f.skin;
+    c.beginPath();
+    c.arc(x, y, 2.3 * k, 0, 7);
+    c.fill();
+    line(x - 2 * k, y, x + 2 * k, y, INK, 1.4);
+  }
 }
 function desk(hq: HqLevel): void {
   const c = ctx!;

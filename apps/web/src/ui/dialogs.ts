@@ -3,8 +3,6 @@ import {
   GAME_YEAR_OPTIONS,
   GAME_YEARS,
   isConfrontation,
-  operating,
-  REGION_KEYS,
   rivalProfile,
   type PlayerView,
   type QuarterReport,
@@ -15,7 +13,7 @@ import { esc, eur, money, mwh, qStr, tons } from '../format.js';
 import { openModal } from '../modal.js';
 import { playerColor } from '../players.js';
 import { SND } from '../sound.js';
-import { RMO, UI } from '../state.js';
+import { RMO, S, UI } from '../state.js';
 import {
   GAME_LENGTH_TEXT,
   PLANT_NAME,
@@ -28,6 +26,7 @@ import {
 } from '../texts.js';
 import { disabledUnless, LOGO, optionFor, V } from './common.js';
 import { assistantPortrait, crest, execPortrait, portrait } from './companies.js';
+import { biggestRegion } from './moments.js';
 import { byRank } from './rivals.js';
 
 export function showReport(rep: QuarterReport, rivals: RivalActionLog[]): void {
@@ -38,11 +37,7 @@ export function showReport(rep: QuarterReport, rivals: RivalActionLog[]): void {
         `<span>${esc(reportLineText(l))}</span><span class="v ${l.amount < 0 ? 'down' : ''}" data-count="${l.amount}">${money(l.amount)}</span>`,
     )
     .join('');
-  const big = REGION_KEYS.map((r) => ({
-    r,
-    mw: v.sites.filter((x) => x.r === r && x.owner === v.playerId && operating(x)).reduce((a, x) => a + x.mw, 0),
-  })).sort((a, b) => b.mw - a.mw)[0]!;
-  const br = big.mw ? big.r : UI.region;
+  const br = biggestRegion(v, UI.region);
   const evs = rep.events.map((e) => reportEventText(v, e)).filter((e) => !!e);
   const ev = evs
     .map(
@@ -63,14 +58,15 @@ export function showReport(rep: QuarterReport, rivals: RivalActionLog[]): void {
 }
 function compLog(rivals: RivalActionLog[]): string {
   const v = V();
-  const L: { id: number; t: string }[] = [];
+  const L: { id: number; t: string; hit: boolean }[] = [];
   for (const r of rivals)
     for (const e of r.events) {
       const t = rivalActionText(v, e);
       if (!t) continue;
-      L.push({ id: r.playerId, t: isConfrontation(e) ? t : esc(v.players[r.playerId]!.name) + ' ' + t + '.' });
+      const hit = isConfrontation(e);
+      L.push({ id: r.playerId, t: hit ? t : esc(v.players[r.playerId]!.name) + ' ' + t + '.', hit });
     }
-  return `<details class="comp" ${L.length ? 'open' : ''}><summary><b>Züge der Konkurrenz</b> <span class="muted">${L.length ? L.length + ' Aktionen' : 'ruhiges Quartal'}</span></summary><ul class="list" id="compList">${L.map((c) => `<li class="rv" style="--oc:${playerColor(c.id)}">${portrait(c.id, 30)}<span>${c.t}</span></li>`).join('')}</ul></details>`;
+  return `<details class="comp" ${L.length ? 'open' : ''}><summary><b>Züge der Konkurrenz</b> <span class="muted">${L.length ? L.length + ' Aktionen' : 'ruhiges Quartal'}</span></summary><ul class="list" id="compList">${L.map((c) => `<li class="rv" style="--oc:${playerColor(c.id)}">${portrait(c.id, 30, c.hit ? (S.mood[c.id] ?? null) : null)}<span>${c.t}</span></li>`).join('')}</ul></details>`;
 }
 /** Shows the rival actions one after the other. */
 function animateRivals(): void {

@@ -66,15 +66,37 @@ const BUST: Record<number, string> = {
     <path d="M36 46.5q4 1.6 8 0" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`,
 };
 
-/** Round CEO portrait; `size` in px. */
-export function portrait(pid: number, size = 64): string {
+/** How a rival CEO looks after the quarter: pleased with a blow against the player, or caught out. */
+export type Mood = 'grin' | 'sad' | null;
+
+/** Face details of the rivals: eye height, skin and where the mouth sits (for moods and blinking). */
+export const FACE: Record<number, { eyeY: number; skin: string; mouthY: number; mouthSkin: string }> = {
+  1: { eyeY: 35, skin: '#f1c7a5', mouthY: 49, mouthSkin: '#f6f2ea' },
+  2: { eyeY: 37, skin: '#d9a27a', mouthY: 45.5, mouthSkin: '#d9a27a' },
+  3: { eyeY: 36.5, skin: '#f3d0b4', mouthY: 46.5, mouthSkin: '#f3d0b4' },
+};
+
+/** A grin with teeth or a frown with a drop of sweat, drawn over the normal mouth. */
+function moodFace(pid: number, mood: Mood): string {
+  const f = FACE[pid];
+  if (!f || !mood) return '';
+  const y = f.mouthY;
+  if (mood === 'grin')
+    return `<path d="M33.5 ${y - 1.2}q6.5 7.5 13 0z" fill="#7a2a22" ${S}/><path d="M35 ${y - 0.6}h10" stroke="#fff" stroke-width="1.8"/>
+      <path d="M30 ${f.eyeY - 5.5}q4-3 8 0M42 ${f.eyeY - 5.5}q4-3 8 0" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `<ellipse cx="40" cy="${y}" rx="5.5" ry="2.6" fill="${f.mouthSkin}"/><path d="M35 ${y + 1.6}q5-4 10 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M54 ${f.eyeY - 9}q3.2 4.4 0 6.6-3.2-2.2 0-6.6z" fill="#9fd2f2" stroke="${INK}" stroke-width="1.2"/>`;
+}
+
+/** Round CEO portrait; `size` in px, optionally with a mood. */
+export function portrait(pid: number, size = 64, mood: Mood = null): string {
   const id = `pc${pid}`;
-  return `<span class="portrait" style="--oc:var(--c${pid});width:${size}px;height:${size}px" aria-hidden="true"><svg viewBox="0 0 80 80" width="${size}" height="${size}"><defs><clipPath id="${id}"><circle cx="40" cy="40" r="38"/></clipPath></defs><circle cx="40" cy="40" r="38" fill="${tint(pid, 24)}"/><g clip-path="url(#${id})">${BUST[pid] ?? BUST[0]}</g><circle cx="40" cy="40" r="38" fill="none" stroke="${INK}" stroke-width="3"/></svg></span>`;
+  return `<span class="portrait${mood ? ' mood-' + mood : ''}" style="--oc:var(--c${pid});width:${size}px;height:${size}px" aria-hidden="true"><svg viewBox="0 0 80 80" width="${size}" height="${size}"><defs><clipPath id="${id}"><circle cx="40" cy="40" r="38"/></clipPath></defs><circle cx="40" cy="40" r="38" fill="${tint(pid, 24)}"/><g clip-path="url(#${id})">${BUST[pid] ?? BUST[0]}${moodFace(pid, mood)}</g><circle cx="40" cy="40" r="38" fill="none" stroke="${INK}" stroke-width="3"/></svg></span>`;
 }
 
 /** A CEO portrait as a standalone SVG document with the player colours filled in (for canvas images). */
-export function portraitSvg(pid: number, colors: string[]): string {
-  const svg = portrait(pid, 160).replace(/^<span[^>]*>|<\/span>$/g, '');
+export function portraitSvg(pid: number, colors: string[], mood: Mood = null): string {
+  const svg = portrait(pid, 160, mood).replace(/^<span[^>]*>|<\/span>$/g, '');
   return svg
     .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
     .replace(/color-mix\(in srgb,var\(--c(\d)\) (\d+)%,#fff8ea\)/g, (_m, c: string, pct: string) =>

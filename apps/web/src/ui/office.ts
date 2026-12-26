@@ -84,7 +84,7 @@ function officeData(): OfficeData {
     rivals: v.players
       .filter((p) => p.id !== v.playerId)
       .sort(byRank)
-      .map((p) => ({ id: p.id, svg: portraitSvg(p.id, colors) })),
+      .map((p) => ({ id: p.id, svg: portraitSvg(p.id, colors, S.mood[p.id] ?? null) })),
     spy: v.players.some((p) => !!p.intel),
     detectives: v.me.detectives ? DETECTIVE_TEXT[v.me.detectives.level].name : null,
     ringing: !!card,
@@ -163,7 +163,7 @@ function bubbles(): Bubble[] {
   if (S.call) {
     const { pid, kind } = S.call;
     out.push({
-      face: portrait(pid, 40),
+      face: portrait(pid, 40, kind === 'caught' ? 'sad' : 'grin'),
       who: `${esc(RIVAL_TEXT[pid]!.ceo)} · ${esc(v.players[pid]!.name)} ruft an`,
       text: `„${CALL_TEXT[pid]![kind]}“`,
       buttons: '<button class="btn small" data-act="hangUp">Auflegen</button>',

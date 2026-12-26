@@ -324,6 +324,15 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       `pnpm simulate --seat0 smart --skilled`, 150 games, 10 years, before → after: seat 0 485.6 M€ (63 %)
       → 479.0 M€ (57 %), rivals 379.7 → 388.9 M€.
 
+- [x] Wow moments (web only, `ui/cine.ts`, `ui/moments.ts`, `scene/flow.ts`, `scene/life.ts`): a finished
+      plant and a new grid connection get a short camera shot of their plot (cable runs to the region's new
+      substation, the plant starts); the quarter runs by as a time lapse before the report; pulses of power
+      run from every producing plant to the substation (red and queued on a full grid), a service van or
+      crew boat drives to the plants; milestones (rank up, MW marks, caught saboteur, awards, a rival
+      bankrupt) make the front page of the Energie-Kurier with confetti; rival portraits grin or sweat after
+      the quarter and blink on the office wall, new pins drop onto the wall map; the game ends with a time
+      lapse of the four regions and a podium. Every shot can be skipped; none with reduced motion.
+
 ## Step 2 – LLM rivals (separate planning later)
 
 - [ ] `LlmOpponent` implementing `OpponentStrategy`, Claude API with tool use (legal actions as tools)
