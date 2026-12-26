@@ -1,9 +1,9 @@
 /**
  * Power on its way to the grid: a substation at the back of every region and glowing pulses that run from
  * each producing plant along the farm tracks (offshore: along the sea cable) to it. Their number follows the
- * capacity, their speed the wind or the sun; on a full grid they turn red, slow down and queue up.
+ * capacity, their speed the wind, their brightness the output; on a full grid they turn red and queue up.
  */
-import { PLANTS, producing } from '@power-tycoon/engine';
+import { clamp, PLANTS, producing } from '@power-tycoon/engine';
 import { h1 } from './color.js';
 import type { Frame, Plot } from './frame.js';
 import type { Pt } from './geometry.js';
@@ -89,6 +89,29 @@ export function drawPulse(fr: Frame, p: Pt, size: number, col: string, a: number
   ctx.shadowBlur = 0;
 }
 
+/** Pulses of a plant: few, because the cables of a region share the middle track. */
+export const pulseCount = (mw: number): number => (mw >= 120 ? 3 : mw >= 50 ? 2 : 1);
+
+/**
+ * Position (0..1) of pulse `k` of `n` on a cable of length `len` (in scene widths) at time `t`. All pulses
+ * cover about the same distance per second, however long the cable is. `pace` must stay constant during a
+ * quarter: `t` grows without limit, so a pace that follows the daylight would make the pulses race.
+ */
+export function pulseAt(
+  t: number,
+  k: number,
+  n: number,
+  len: number,
+  pace: number,
+  congested: boolean,
+  seed = 0,
+): number {
+  const speed = (0.035 * pace * (congested ? 0.4 : 1)) / Math.max(0.15, len),
+    f = (t * speed + k / n + seed) % 1;
+  // on a full grid the pulses slow down and queue in front of the substation
+  return congested ? 1 - Math.pow(1 - f, 1.8) : f;
+}
+
 /** Cables and pulses of all producing plants of the region. */
 export function drawGridFlow(fr: Frame, plots: Plot[], congested: boolean): void {
   const { t, still, W, g } = fr;
@@ -99,16 +122,15 @@ export function drawGridFlow(fr: Frame, plots: Plot[], congested: boolean): void
     const P = cablePath(fr, p),
       out = output(fr, p.x);
     if (out < 0.05) continue;
-    const n = Math.max(2, Math.min(7, Math.round(p.x.mw / 18))),
-      speed = (congested ? 0.05 : 0.11) * (0.5 + out),
+    const n = pulseCount(p.x.mw),
+      len = P.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - P[i]![0], q[1] - P[i]![1]), 0) / W,
+      pace = PLANTS[p.x.type!].cls === 'wind' ? clamp(0.5 + out * 0.5, 0.7, 1.3) : 1,
       col = congested ? '255,120,80' : '255,214,90';
     for (let k = 0; k < n; k++) {
-      let f = still ? (k + 0.5) / n : (t * speed + k / n + h1(p.x.i + 40)) % 1;
-      // on a full grid the pulses bunch up in front of the substation
-      if (congested) f = 1 - Math.pow(1 - f, 0.45) * 0.92;
-      const pt = along(P, f),
+      const f = still ? (k + 0.5) / n : pulseAt(t, k, n, len, pace, congested, h1(p.x.i + 40)),
+        pt = along(P, f),
         size = Math.max(1.6, W * 0.0042 * g.sc(pt[1]));
-      drawPulse(fr, pt, size, col, Math.min(1, 0.35 + out * 0.6) * (f > 0.96 ? (1 - f) * 25 : 1));
+      drawPulse(fr, pt, size, col, Math.min(1, out * 1.5) * (f > 0.96 ? (1 - f) * 25 : 1));
     }
   }
 }
