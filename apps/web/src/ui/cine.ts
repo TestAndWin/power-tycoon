@@ -1,17 +1,9 @@
 /**
  * Cinematic moments: short full-screen shots of a landscape for the big moments of the game (a plant is
- * finished, a plant goes on the grid, the quarter runs by, a milestone makes the front page, the finale).
+ * finished, a plant goes on the grid, a milestone makes the front page, the finale).
  * Every shot can be skipped with a click or Escape; with reduced motion they are left out.
  */
-import {
-  clamp,
-  GAME_YEARS,
-  PLANTS,
-  type PlayerView,
-  type QuarterReport,
-  type RegionKey,
-  type SiteView,
-} from '@power-tycoon/engine';
+import { clamp, GAME_YEARS, PLANTS, type PlayerView, type RegionKey, type SiteView } from '@power-tycoon/engine';
 import { esc, money, mwh, qStr } from '../format.js';
 import { registerScenes, setSceneFx, type SceneFx } from '../scene/index.js';
 import { along, cablePath, drawCable, drawPulse } from '../scene/flow.js';
@@ -216,32 +208,6 @@ export function playConnect(x: SiteView): Promise<void> {
         );
       });
     },
-  ).finally(() => setSceneFx(key, null));
-}
-
-/** The quarter runs by in a time lapse over the player's biggest region; generation and cash count up. */
-export function playQuarter(rep: QuarterReport, view: PlayerView, r: RegionKey): Promise<void> {
-  if (RMO) return Promise.resolve();
-  const { key, html } = fxCanvas(r, { start: performance.now(), day: 60, dayAt: 0.08, anim: 4 });
-  const from = qStr(rep.year, rep.q),
-    to = qStr(view.year, view.q),
-    D = 3.8;
-  const at = once();
-  return shot(
-    `<div class="cine-stage">${html}<div class="cine-cap"><span class="label">${esc(REGION_TEXT[r].name)}</span><h2 data-t>${from}</h2><p class="cine-count"><span>Erzeugung <b data-g>0 MWh</b></span><span>Kasse <b data-c>${money(rep.startCash)}</b></span></p></div><div class="cine-clock" aria-hidden="true"><i data-h></i></div></div>`,
-    D,
-    (s, el) => {
-      at(s, 0, () => SND.whoosh());
-      const k = ease(s / (D - 0.7));
-      el.querySelector('[data-g]')!.textContent = mwh(Math.round(rep.gen * k));
-      el.querySelector('[data-c]')!.textContent = money(Math.round(rep.startCash + (rep.endCash - rep.startCash) * k));
-      el.querySelector<HTMLElement>('[data-h]')!.style.transform = `rotate(${s * 520}deg)`;
-      at(s, D - 0.7, () => {
-        SND.stamp();
-        setCap(el, null, to);
-      });
-    },
-    'tl',
   ).finally(() => setSceneFx(key, null));
 }
 

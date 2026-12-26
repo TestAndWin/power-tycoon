@@ -3889,37 +3889,6 @@ body.zoom #view {
 .cine-cap p:empty {
   display: none;
 }
-.cine-count {
-  display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-  font-family: var(--mono);
-}
-.cine-count b {
-  color: var(--ink);
-}
-.cine-clock {
-  position: absolute;
-  right: 22px;
-  top: 22px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 3px solid var(--edge);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.cine-clock i {
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  width: 3px;
-  height: 20px;
-  margin-left: -1.5px;
-  background: var(--bad);
-  border-radius: 2px;
-  transform-origin: 50% 20px;
-}
 .cine-skip {
   position: fixed;
   right: 18px;
@@ -4211,9 +4180,6 @@ body.zoom #view {
   .cine-cap p {
     font-size: 12px;
   }
-  .cine-count {
-    gap: 4px 12px;
-  }
   .fin-grid {
     grid-template-columns: 1fr;
     grid-template-rows: repeat(4, 1fr);
@@ -4263,17 +4229,6 @@ body.zoom #view {
   }
   .podium .block .crest {
     display: none;
-  }
-  .cine-clock {
-    width: 40px;
-    height: 40px;
-    right: 10px;
-    top: 10px;
-  }
-  .cine-clock i {
-    top: 5px;
-    height: 14px;
-    transform-origin: 50% 14px;
   }
   .fp-body {
     grid-template-columns: 1fr;

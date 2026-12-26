@@ -46,7 +46,7 @@ import {
   showRules,
   showStart,
 } from './ui/index.js';
-import { playBuild, playConnect, playFinale, playQuarter, showFrontPage, type Moment } from './ui/cine.js';
+import { playBuild, playConnect, playFinale, showFrontPage, type Moment } from './ui/cine.js';
 import { biggestRegion, quarterMoments, rivalMoods } from './ui/moments.js';
 import { recordRivalMoves } from './ui/rivals.js';
 
@@ -247,10 +247,8 @@ async function endQuarter(): Promise<void> {
     const r = biggestRegion(res.view, UI.region);
     moments = quarterMoments(before, res.view, res.report, r);
     UI.confirm = null;
-    render();
-    await playQuarter(res.report, res.view, r);
     S.busy = false;
-    renderTop();
+    render();
     showReport(res.report, res.rivalActions);
   } catch (e) {
     S.busy = false;
