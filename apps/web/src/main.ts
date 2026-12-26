@@ -240,6 +240,7 @@ async function endQuarter(): Promise<void> {
     UI.folder = null;
     S.call = null;
     rivalCall(res.view, res.report);
+    S.report = res.report;
     recordRivalMoves(res.report, res.rivalActions);
     S.mood = rivalMoods(res.view, res.report);
     const r = biggestRegion(res.view, UI.region);
@@ -281,6 +282,7 @@ async function startGame(): Promise<void> {
     saveStored(S.game);
     S.view = res.view;
     S.rivalMoves = {};
+    S.report = null;
     UI.tab = 'overview';
     UI.sel = null;
     closeModal();

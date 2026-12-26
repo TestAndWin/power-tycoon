@@ -31,7 +31,7 @@ export function vOverview(): string {
     <section class="panel"><div class="phead"><h3>Nettovermögen der Konzerne</h3><span class="muted">quartalsweise</span></div><div class="chart" data-chart="worth"></div></section>
     <section class="panel">
       <div class="phead"><h3>Meldungen</h3><button class="linkish" data-act="tab" data-v="news">Alle</button></div>
-      <ul class="list">${news.map((n) => `<li><span class="mono muted" style="font-size:12px;min-width:62px">${n.d}</span><span>${n.text}</span></li>`).join('')}</ul>
+      <ul class="list">${news.map((n) => `<li><span class="mono muted small" style="min-width:62px">${n.d}</span><span>${n.text}</span></li>`).join('')}</ul>
       <div class="phead" style="margin-top:18px"><h3>Nächste Termine</h3><button class="linkish" data-act="tab" data-v="news">Alle</button></div>
       ${milestoneList(2)}
     </section>

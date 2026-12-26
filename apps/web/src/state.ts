@@ -1,4 +1,4 @@
-import type { PlantSize, PlayerView, TrickType } from '@power-tycoon/engine';
+import type { PlantSize, PlayerView, QuarterReport, TrickType } from '@power-tycoon/engine';
 import type { StoredGame } from './api.js';
 
 /** UI state (legacy `UI`). */
@@ -22,6 +22,8 @@ export const S = {
   view: null as PlayerView | null,
   game: null as StoredGame | null,
   busy: false,
+  /** The last quarterly report of this session (bookings on the bank statement). */
+  report: null as QuarterReport | null,
   /** Latest moves of each rival (newest first), collected from the quarterly reports of this session. */
   rivalMoves: {} as Record<number, { d: string; text: string }[]>,
   /** A rival CEO on the phone (after a confrontation or an overtaking), until the player hangs up. */

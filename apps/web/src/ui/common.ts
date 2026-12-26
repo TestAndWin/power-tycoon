@@ -11,6 +11,10 @@ export const shortName = (p: PlayerSummary): string => (p.human ? 'Du' : p.name.
 export const LOGO =
   '<svg class="logo" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g class="rotor"><path d="M12 12V2M12 12l-8.7 5M12 12l8.7 5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="12" cy="12" r="2.4" fill="var(--sun)"/></svg>';
 
+/** A folded explanation behind a "?": the figures stay in front, the rules are one tap away. */
+export const help = (title: string, html: string): string =>
+  `<details class="help"><summary><i aria-hidden="true">?</i>${title}</summary><p>${html}</p></details>`;
+
 /* ---------- site status ---------- */
 
 type Kind = '' | 'warn' | 'bad' | 'good';

@@ -3,8 +3,12 @@ import { DETECTIVE_KEYS, TRICK_KEYS, trickTargetIds, type PlayerSummary } from '
 import { esc, money, turnStr } from '../format.js';
 import { UI } from '../state.js';
 import { DEPT_TEXT, DETECTIVE_TEXT, detectivesText, GRADE_TEXT, PLANT_NAME, siteName, TRICK_TEXT } from '../texts.js';
-import { disabledUnless, optionFor, V } from './common.js';
+import { disabledUnless, help, optionFor, V } from './common.js';
 import { crest } from './companies.js';
+
+/** A small labelled meter for a share (chance, protection). */
+const meter = (label: string, x: number): string =>
+  `<span class="meter"><span>${label}</span><b>${Math.round(x * 100)} %</b><i><u style="width:${x * 100}%"></u></i></span>`;
 
 function spyRow(p: PlayerSummary): string {
   const v = V(),
@@ -43,9 +47,9 @@ function detectives(): string {
     const D = v.detectives[k],
       opt = optionFor({ type: 'hireDetectives', level: k });
     if (!opt) return '';
-    return `<button class="sabopt" data-act="hire" data-v="${k}" ${disabledUnless(opt.action)}><b>${DETECTIVE_TEXT[k].name}</b><span class="mono">${money(D.cost, true)} · ${v.constants.detectiveQuarters} Q</span><span class="muted" style="font-size:12px">${DETECTIVE_TEXT[k].desc} Erfolgschance gegnerischer Tricks −${Math.round((1 - D.shield) * 100)} %, gescheiterte Täter fliegen zu ${Math.round(D.catchFailed * 100)} % auf.</span></button>`;
+    return `<button class="sabopt" data-act="hire" data-v="${k}" ${disabledUnless(opt.action)}><b>${DETECTIVE_TEXT[k].name}</b><span class="mono">${money(D.cost, true)} · ${v.constants.detectiveQuarters} Q</span>${meter('Schutz vor Tricks', 1 - D.shield)}${meter('Täter enttarnt', D.catchFailed)}</button>`;
   }).join('');
-  return `<section class="panel stack"><div class="phead"><h3>Detektive</h3></div>${status}${offers ? `<div class="sab">${offers}</div>` : ''}</section>`;
+  return `<section class="panel stack"><div class="phead"><h3>Detektive</h3></div>${status}${offers ? `<div class="sab two">${offers}</div>` : ''}${help('Was bringen Detektive?', `${DETECTIVE_TEXT.basic.name}: ${DETECTIVE_TEXT.basic.desc}<br>${DETECTIVE_TEXT.pro.name}: ${DETECTIVE_TEXT.pro.desc}<br>Enttarnt werden vor allem Täter, deren Trick scheitert – manchmal auch nach einem Erfolg.`)}</section>`;
 }
 
 export function vLobby(): string {
@@ -68,15 +72,16 @@ export function vLobby(): string {
   // two columns: what you do (tricks, detectives) and what you know (espionage, risk)
   return `<div class="grid g2 lobby"><div class="stack"><section class="panel stack">
     <div class="phead"><h2>Lobby & Tricks</h2><span class="muted">${v.me.tricksLeft} Aktionen in diesem Quartal übrig</span></div>
-    <div class="sab">${TRICK_KEYS.map((k) => `<button class="sabopt" aria-pressed="${UI.trick === k}" data-act="trick" data-v="${k}"><b>${TRICK_TEXT[k].name}</b><span class="mono">${money(v.tricks[k].cost, true)} · ${Math.round(v.tricks[k].chance * 100)} %</span><span class="muted" style="font-size:12px">${TRICK_TEXT[k].desc}</span></button>`).join('')}</div>
+    <div class="sab">${TRICK_KEYS.map((k) => `<button class="sabopt" aria-pressed="${UI.trick === k}" data-act="trick" data-v="${k}"><b>${TRICK_TEXT[k].name}</b><span class="mono">${money(v.tricks[k].cost, true)}</span>${meter('Chance', v.tricks[k].chance)}</button>`).join('')}</div>
+    <p class="picked">${TRICK_TEXT[UI.trick].desc}</p>
     <label for="trickTarget" class="label">Ziel</label>
     <select id="trickTarget" data-act="trickTarget">${ts.length ? '<option value="">Projekt wählen …</option>' + opts : '<option value="">Gerade kein passendes Ziel</option>'}</select>
-    ${noReport ? `<p class="muted" style="margin:0;font-size:12px">Über ${esc(v.players[target!.owner]!.name)} liegt kein Spionagebericht vor – erst einen Spion schicken.</p>` : ''}
+    ${noReport ? `<p class="hint">Über ${esc(v.players[target!.owner]!.name)} liegt kein Spionagebericht vor – erst einen Spion schicken.</p>` : ''}
     <div class="row"><button class="btn primary big" data-act="doTrick" ${UI.target ? disabledUnless({ type: 'lobby', trick: UI.trick, siteId: UI.target }) : 'disabled'}>Auftrag vergeben · ${money(T.cost, true)}</button></div>
   </section>${detectives()}</div><div class="stack"><section class="panel stack"><div class="phead"><h3>Spionage</h3><span class="muted">${money(v.constants.spyCost, true)} · ${v.constants.spyQuarters} Quartale gültig</span></div>
-    <p class="muted" style="margin:0">Ein Spion liefert Standortdaten, Wirkungsgrade, Genehmigungsstände und Lieferverträge eines Konzerns – und ist Voraussetzung für jede Lobby-Aktion gegen ihn. Ohne Bericht keine Lobby-Aktion gegen diesen Konzern. Detektive des Ziels können ihn enttarnen.</p>
     <ul class="list spylist">${rivals.map(spyRow).join('')}</ul>
-  </section><section class="panel"><h3 style="margin-bottom:8px">Risiko</h3>
-    <p class="muted" style="margin:0 0 8px">Eine Klage ist legal: Scheitert sie, ist nur das Geld weg. Eine aufgeflogene Bürgerinitiative kostet ${money(v.tricks.bi.fine, true)} Strafe und ${money(v.tricks.bi.damages, true)} Schadensersatz, ein aufgeflogener Hackerangriff ${money(v.tricks.hack.fine, true)} Strafe und ${money(v.tricks.hack.damages, true)} Schadensersatz an das Opfer. Hat das Ziel Detektive, gelingen Tricks seltener und Täter fliegen öfter auf – manchmal sogar nach einem Erfolg.</p>
-    <p class="muted" style="margin:0">Sicherer spielst du mit Netzreservierungen unter Standorte: Wer die Kapazität hat, bekommt den Anschluss.</p></section></div></div>`;
+    ${help('Was liefert ein Spion?', 'Standortdaten, Wirkungsgrade, Genehmigungsstände und Lieferverträge eines Konzerns. Ohne Bericht ist keine Lobby-Aktion gegen ihn möglich. Detektive des Ziels können den Spion enttarnen.')}
+  </section><section class="panel stack"><h3>Wenn du auffliegst</h3>
+    <div class="tw"><table class="t"><thead><tr><th>Trick</th><th class="r">Strafe</th><th class="r">ans Opfer</th></tr></thead><tbody>${TRICK_KEYS.map((k) => `<tr><td>${TRICK_TEXT[k].name}</td>${v.tricks[k].fine || v.tricks[k].damages ? `<td class="r num">${money(v.tricks[k].fine, true)}</td><td class="r num">${money(v.tricks[k].damages, true)}</td>` : '<td class="r" colspan="2"><span class="chip good">legal</span></td>'}</tr>`).join('')}</tbody></table></div>
+    ${help('Wie schütze ich mich und mein Netz?', 'Hat das Ziel Detektive, gelingen Tricks seltener und Täter fliegen öfter auf. Ganz ohne Risiko hilft eine Netzreservierung unter Standorte: Wer die Kapazität hat, bekommt den Anschluss.')}</section></div></div>`;
 }

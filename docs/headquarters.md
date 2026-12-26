@@ -42,6 +42,8 @@ the hotspots are real buttons laid over the canvas, so tab order and screen read
 | Big stamp on the desk | End quarter | stamp animation on the quarter report |
 
 The bank opens from the laptop on the desk (on the phone also from the cash figure in the top bar).
+Each object keeps its own look inside: the bank is an account statement, the power market a dark trading
+terminal, applicants lie there as files with a clipped photo. Rules are folded behind a "?" (`help`).
 
 On desktop, clicking an object **zooms the camera into it**: the office scales up around the object and
 blurs, and the area appears as that object at full size – the laptop for the situation report and the bank,

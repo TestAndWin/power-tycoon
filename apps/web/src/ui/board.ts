@@ -43,15 +43,15 @@ function member(d: Department): string {
 function candidate(d: Department, g: ExecGrade): string {
   const P = EXEC_PEOPLE[d][g];
   if (V().me.gone.some((e) => e.dept === d && e.grade === g))
-    return `<div class="cv gone"><div class="photo">${execPortrait(d, g, 64)}</div><div class="stack" style="gap:3px">
-    <b>${esc(P.name)}, ${P.age} <span class="chip">${GRADE_TEXT[g]}</span></b><span class="muted">Arbeitet jetzt für die Konkurrenz und steht nicht mehr zur Verfügung.</span></div></div>`;
+    return `<article class="cv gone"><span class="tab">Bewerbung · ${GRADE_TEXT[g]}</span><div class="photo">${execPortrait(d, g, 64)}</div><div class="cvtext">
+    <b>${esc(P.name)}, ${P.age}</b><span class="quote">Arbeitet jetzt für die Konkurrenz und steht nicht mehr zur Verfügung.</span></div></article>`;
   const G = EXEC_GRADES[g],
     C = V().execCosts[g],
     o = optionFor({ type: 'hireExecutive', dept: d, grade: g });
-  return `<div class="cv"><div class="photo">${execPortrait(d, g, 64)}</div><div class="stack" style="gap:3px">
-    <b>${esc(P.name)}, ${P.age} <span class="chip">${GRADE_TEXT[g]}</span></b><span class="muted">${esc(P.cv)}</span>
-    <span>${DEPT_TEXT[d].effect(G.power)}</span><span class="muted">Gehalt ${money(C.salary, true)} je Quartal</span>
-    <div class="row">${o ? btn('hireExec', d + '|' + g, 'Einstellen', o, { cls: 'primary' }) : ''}</div></div></div>`;
+  return `<article class="cv"><span class="tab">Bewerbung · ${GRADE_TEXT[g]}</span><div class="photo">${execPortrait(d, g, 64)}</div><div class="cvtext">
+    <b>${esc(P.name)}, ${P.age}</b><span class="quote">${esc(P.cv)}</span>
+    <dl><dt>Bringt</dt><dd>${DEPT_TEXT[d].effect(G.power)}</dd><dt>Gehalt</dt><dd>${money(C.salary, true)} je Quartal</dd></dl>
+    ${o ? btn('hireExec', d + '|' + g, 'Einstellen', o, { cls: 'small' }) : ''}</div></article>`;
 }
 
 function department(d: Department): string {

@@ -624,6 +624,29 @@ export function rivalActionText(view: PlayerView, e: GameEvent): string | null {
   }
 }
 
+/** Counted moves in the short form of the rival log: one, several. */
+const RIVAL_MOVE: Partial<Record<GameEvent['type'], [string, string]>> = {
+  siteLeased: ['Fläche gepachtet', 'Flächen gepachtet'],
+  permitApplied: ['Antrag', 'Anträge'],
+  buildStarted: ['Baustelle', 'Baustellen'],
+  gridConnected: ['Netzanschluss', 'Netzanschlüsse'],
+  assemblyFailed: ['Montage gescheitert', 'Montagen gescheitert'],
+  gridConnectFailed: ['Anschluss gescheitert', 'Anschlüsse gescheitert'],
+  repaired: ['Reparatur', 'Reparaturen'],
+  repowered: ['Repowering', 'Repowerings'],
+  siteSold: ['Fläche verkauft', 'Flächen verkauft'],
+  plantTypeCleared: ['Umplanung', 'Umplanungen'],
+  gridReserved: ['Netzreservierung', 'Netzreservierungen'],
+  contractAccepted: ['Liefervertrag', 'Lieferverträge'],
+  hqUpgraded: ['Umzug', 'Umzüge'],
+};
+/** A rival's quarter in one line: "2 Flächen gepachtet · 1 Antrag". Confrontations are told separately. */
+export function rivalSummaryText(events: GameEvent[]): string {
+  const n = new Map<GameEvent['type'], number>();
+  for (const e of events) if (!isConfrontation(e) && RIVAL_MOVE[e.type]) n.set(e.type, (n.get(e.type) ?? 0) + 1);
+  return [...n].map(([t, c]) => `${c} ${RIVAL_MOVE[t]![c > 1 ? 1 : 0]}`).join(' · ');
+}
+
 /* ---------------- Headquarters (phase 8) ---------------- */
 
 export const DEPT_TEXT: Record<Department, { name: string; short: string; effect: (power: number) => string }> = {

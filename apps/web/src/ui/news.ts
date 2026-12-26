@@ -16,7 +16,7 @@ export function milestoneList(limit = Infinity): string {
     .map((h) => {
       const n = (h.year - v.startYear) * 4 + h.q - v.turn;
       const when = n === 0 ? 'zum Quartalsende' : n === 1 ? 'nächstes Quartal' : `in ${n} Quartalen`;
-      return `<li><span class="mono muted" style="font-size:12px;min-width:62px">${qStr(h.year, h.q)}</span><span><b>${MILESTONE_NAME[h.key]}</b> <span class="muted">· ${when}</span><br><span class="muted">${milestoneEffects(h).join(' · ')}</span></span></li>`;
+      return `<li><span class="mono muted small" style="min-width:62px">${qStr(h.year, h.q)}</span><span><b>${MILESTONE_NAME[h.key]}</b> <span class="muted">· ${when}</span><br><span class="muted">${milestoneEffects(h).join(' · ')}</span></span></li>`;
     })
     .join('')}</ul>`;
 }

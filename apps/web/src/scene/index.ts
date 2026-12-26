@@ -203,7 +203,8 @@ function drawScene(sc: Scene, t: number): void {
     tD = fx ? (fx.dayAt !== undefined ? (fx.dayAt - 0.18) * 150 : (fx.start - T0) / 1000) + s * (fx.day ?? 1) : t;
   let sites = view ? view.sites.filter((x) => x.r === sc.r) : [];
   if (fx?.site) sites = sites.map((x) => fx.site!(x, s)).filter((x): x is SiteView => !!x);
-  const fr = frame(sc, tA, view ? view.q : 0, tD);
+  // without a game (start screen) it is summer
+  const fr = frame(sc, tA, view ? view.q : 2, tD);
   const plots: Plot[] = sites.map((x) => ({ x, qd: quad(fr.g, x.i) }));
   const ctx = sc.ctx;
   ctx.save();

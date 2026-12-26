@@ -69,7 +69,8 @@ pnpm build        # engine + web + api
 - IDs: sites keep the legacy format (`nd0`…`al15`), players are `0` (human) and `1..3` (rivals)
 - Tests with vitest; engine tests use fixed seeds
 - Visual style: board game look (warm paper, ink outlines, cardboard shadows, company crests and CEO portraits).
-  Light theme only – no dark mode. The canvas landscapes are still ported from the legacy game
+  Light theme only – no dark mode (the trading terminal is a dark object, not a theme).
+  Text sizes and radii only from the scale in `styles.css` (`--fs-*`, `--r-*`); one gold (`primary`) button per screen. The canvas landscapes are still ported from the legacy game
 
 ## Security Notes
 - The GitHub repo is **public**: never commit secrets. `k8s/secret.yaml` is git-ignored.

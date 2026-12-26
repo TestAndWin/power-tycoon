@@ -6,6 +6,7 @@ import {
   rivalProfile,
   type PlayerView,
   type QuarterReport,
+  type RegionKey,
   type RivalActionLog,
   type SiteView,
 } from '@power-tycoon/engine';
@@ -21,6 +22,7 @@ import {
   reportEventText,
   reportLineText,
   rivalActionText,
+  rivalSummaryText,
   RIVAL_TEXT,
   DUEL_HINT,
 } from '../texts.js';
@@ -29,50 +31,71 @@ import { assistantPortrait, crest, execPortrait, portrait } from './companies.js
 import { biggestRegion } from './moments.js';
 import { byRank } from './rivals.js';
 
+/** Events shown at once in the report; the rest is folded. */
+const TOP_EVENTS = 4;
+const URGENCY = { bad: 0, warn: 1, good: 2, info: 3 };
+
+/** The quarterly report in three steps: the result, what mattered, then the rivals; the accounts are folded. */
 export function showReport(rep: QuarterReport, rivals: RivalActionLog[]): void {
   const v = V();
   const lines = rep.lines
     .map(
       (l) =>
-        `<span>${esc(reportLineText(l))}</span><span class="v ${l.amount < 0 ? 'down' : ''}" data-count="${l.amount}">${money(l.amount)}</span>`,
+        `<span>${esc(reportLineText(l))}</span><span class="v ${l.amount < 0 ? 'down' : ''}">${money(l.amount)}</span>`,
     )
     .join('');
   const br = biggestRegion(v, UI.region);
-  const evs = rep.events.map((e) => reportEventText(v, e)).filter((e) => !!e);
-  const ev = evs
-    .map(
-      (e) =>
-        `<li><span class="chip${e.kind === 'info' ? '' : ' ' + e.kind}">${{ bad: 'Achtung', warn: 'Ereignis', good: 'Gut', info: 'Info' }[e.kind] || 'Info'}</span><span>${e.text}</span></li>`,
-    )
-    .join('');
-  const delta = rep.endCash - rep.startCash;
-  openModal(`<div class="banner"><canvas data-scene="${br}" data-mini="1" aria-hidden="true"></canvas><div class="bcap"><span class="label">Vorstandssitzung</span><h2>${qStr(rep.year, rep.q)}</h2></div><div class="bdelta ${delta < 0 ? 'neg' : ''}"><span class="label">Kasse</span><b data-count="${rep.endCash}">${money(rep.endCash)}</b><small>${delta < 0 ? '' : '+'}${money(delta)} im Quartal</small></div></div>
-    <div class="meeting">${v.me.board.map((e) => execPortrait(e.dept, e.grade, 34)).join('') || assistantPortrait(34)}<span class="muted">${v.me.board.length ? 'Der Vorstand ist versammelt. Die Finanzen:' : 'Nur du und deine Assistenz – die Zahlen des Quartals:'}</span></div>
-    <div class="rep"><span>Erzeugung</span><span class="v" data-count="${rep.gen}" data-fmt="mwh">${mwh(rep.gen)}</span><span>Börsenpreis (Quartalsmittel)</span><span class="v">${eur(rep.price)}</span>${lines}
-    <span class="sum">Veränderung Kasse</span><span class="v sum ${delta < 0 ? 'down' : 'up'}" data-count="${delta}">${money(delta)}</span></div>
-    ${ev ? `<ul class="list">${ev}</ul>` : ''}${compLog(rivals)}<div class="foot"><button class="btn primary" data-act="closeReport">Weiter</button></div>`);
+  const evs = rep.events
+    .map((e) => reportEventText(v, e))
+    .filter((e) => !!e)
+    .sort((a, b) => URGENCY[a.kind] - URGENCY[b.kind]);
+  const ev = evs.map(
+    (e) =>
+      `<li><span class="chip${e.kind === 'info' ? '' : ' ' + e.kind}">${{ bad: 'Achtung', warn: 'Ereignis', good: 'Gut', info: 'Info' }[e.kind]}</span><span>${e.text}</span></li>`,
+  );
+  const more = ev.length - TOP_EVENTS;
+  const events = ev.length
+    ? `<ul class="list">${ev.slice(0, TOP_EVENTS).join('')}</ul>${more > 0 ? `<details class="help"><summary><i aria-hidden="true">+</i>${more} weitere Meldung${more > 1 ? 'en' : ''}</summary><ul class="list">${ev.slice(TOP_EVENTS).join('')}</ul></details>` : ''}`
+    : '<p class="muted">Ein ruhiges Quartal ohne besondere Ereignisse.</p>';
+  const delta = rep.endCash - rep.startCash,
+    income = rep.lines.reduce((a, l) => a + Math.max(0, l.amount), 0),
+    costs = rep.lines.reduce((a, l) => a - Math.min(0, l.amount), 0),
+    top = Math.max(1, income, costs);
+  const bar = (label: string, n: number, cls: string) =>
+    `<div class="bar"><span>${label}</span><i class="${cls}" style="width:${(n / top) * 100}%"></i><span class="mono">${money(n, true)}</span></div>`;
+  openModal(`<div class="banner"><canvas data-scene="${br}" data-mini="1" aria-hidden="true"></canvas><div class="bcap"><span class="label">Vorstandssitzung</span><h2>${qStr(rep.year, rep.q)}</h2></div></div>
+    <section class="result"><div class="${delta < 0 ? 'down' : 'up'}"><span class="label">${delta < 0 ? 'Verlust' : 'Gewinn'} im Quartal</span><b data-count="${delta}">${money(delta)}</b></div>
+      <div class="bars">${bar('Einnahmen', income, 'in')}${bar('Ausgaben', costs, 'out')}</div></section>
+    <div class="figs"><span><span class="label">Kasse</span><b>${money(rep.endCash, true)}</b></span><span><span class="label">Erzeugung</span><b data-count="${rep.gen}" data-fmt="mwh">${mwh(rep.gen)}</b></span><span><span class="label">Börsenpreis</span><b>${eur(rep.price)}</b></span></div>
+    <details class="help"><summary><i aria-hidden="true">€</i>Abrechnung im Einzelnen</summary><div class="rep">${lines}<span class="sum">Veränderung Kasse</span><span class="v sum ${delta < 0 ? 'down' : 'up'}">${money(delta)}</span></div></details>
+    <section><div class="meeting"><h3>Was wichtig war</h3>${v.me.board.map((e) => execPortrait(e.dept, e.grade, 30)).join('') || assistantPortrait(30)}</div>${events}</section>
+    <section><h3>Züge der Konkurrenz</h3>${compLog(rivals)}</section><div class="foot sticky"><button class="btn primary" data-act="closeReport">Weiter</button></div>`);
   animateRivals();
   if (evs.some((e) => e.kind === 'bad')) SND.alarm();
   else if (delta >= 0) SND.coin();
   else SND.report();
 }
+/** One line per rival with its counted moves (all of them when unfolded); confrontations stay in view. */
 function compLog(rivals: RivalActionLog[]): string {
   const v = V();
-  const L: { id: number; t: string; hit: boolean }[] = [];
-  for (const r of rivals)
-    for (const e of r.events) {
+  const rows = rivals.flatMap((r) => {
+    const moves = r.events.flatMap((e) => {
       const t = rivalActionText(v, e);
-      if (!t) continue;
-      const hit = isConfrontation(e);
-      L.push({ id: r.playerId, t: hit ? t : esc(v.players[r.playerId]!.name) + ' ' + t + '.', hit });
-    }
-  return `<details class="comp" ${L.length ? 'open' : ''}><summary><b>Züge der Konkurrenz</b> <span class="muted">${L.length ? L.length + ' Aktionen' : 'ruhiges Quartal'}</span></summary><ul class="list" id="compList">${L.map((c) => `<li class="rv" style="--oc:${playerColor(c.id)}">${portrait(c.id, 30, c.hit ? (S.mood[c.id] ?? null) : null)}<span>${c.t}</span></li>`).join('')}</ul></details>`;
+      return t ? [{ t, hit: isConfrontation(e) }] : [];
+    });
+    if (!moves.length) return [];
+    const hits = moves.filter((m) => m.hit),
+      quiet = moves.filter((m) => !m.hit);
+    return `<li class="rv" style="--oc:${playerColor(r.playerId)}">${portrait(r.playerId, 34, hits.length ? (S.mood[r.playerId] ?? null) : null)}<div>
+      ${quiet.length ? `<details><summary><b>${esc(v.players[r.playerId]!.name)}</b><span class="muted">${rivalSummaryText(r.events)}</span></summary><ul>${quiet.map((m) => `<li>${m.t}</li>`).join('')}</ul></details>` : `<b>${esc(v.players[r.playerId]!.name)}</b>`}
+      ${hits.map((m) => `<p class="hitline">${m.t}</p>`).join('')}</div></li>`;
+  });
+  return rows.length ? `<ul class="list" id="compList">${rows.join('')}</ul>` : '<p class="muted">Ruhiges Quartal.</p>';
 }
-/** Shows the rival actions one after the other. */
+/** Shows the rivals one after the other. */
 function animateRivals(): void {
-  const items = Array.from(document.querySelectorAll<HTMLElement>('#compList li.rv'));
   if (RMO) return;
-  items.forEach((li, i) => {
+  document.querySelectorAll<HTMLElement>('#compList > li.rv').forEach((li, i) => {
     li.classList.add('hidden-rv');
     setTimeout(() => li.classList.remove('hidden-rv'), 250 + i * 280);
   });
@@ -98,10 +121,11 @@ export function showEnd(): void {
 }
 // The links live once in index.html (page footer); the start dialog covers that footer.
 const legalLinks = (): string => [...document.querySelectorAll('.foot-legal a')].map((a) => a.outerHTML).join('');
+/** The landscape behind the start screen: the player's own region, if there is a game to continue. */
+export const startRegion = (): RegionKey => (S.view ? biggestRegion(S.view, 'nd') : 'nd');
 export function showStart(canContinue: boolean, name = 'Deichwatt AG', years = GAME_YEARS): void {
   openModal(
-    `<div class="banner start"><canvas data-scene="nd" data-mini="1" aria-hidden="true"></canvas><div class="bcap"><span class="label">Ab 2026 · 5 oder 10 Jahre Energiewende</span><h2 class="title">${LOGO}Wattmogul</h2></div></div>
-    <p class="intro">2026. Vier Energiekonzerne ringen um die besten Flächen Europas: Wind an der Küste, Offshore-Parks in der Nordsee, Solar in Iberien, Wasserkraft in den Alpen. Pachten, genehmigen lassen, bauen, ans Netz bringen – und der Konkurrenz ab und zu eine Klage an den Hals hängen.</p>
+    `<header class="hero"><span class="label">Ab 2026 · 5 oder 10 Jahre Energiewende</span><h2>${LOGO}Wattmogul</h2><p>Vier Konzerne, vier Regionen: pachten, genehmigen, bauen, ans Netz – und der Konkurrenz ab und zu eine Klage an den Hals hängen.</p></header><div class="startcard">
     <div class="foes"><span class="label">Deine Gegner</span><div class="foe-row">${[1, 2, 3].map((id) => `<div class="foe" style="--oc:var(--c${id})">${portrait(id, 44)}<span><b>${esc(RIVAL_TEXT[id]!.ceo)}</b><span class="muted">${esc(rivalProfile(id).name)}</span><i>„${esc(RIVAL_TEXT[id]!.motto)}“</i></span></div>`).join('')}</div></div>
     <div class="field-grid">
       <label for="sName">Konzernname<input type="text" id="sName" value="${esc(name)}" maxlength="24"></label>
@@ -114,8 +138,8 @@ export function showStart(canContinue: boolean, name = 'Deichwatt AG', years = G
       canContinue
         ? '<button class="btn" data-act="start">Neues Spiel starten</button><button class="btn primary big" data-act="continue">Weiterspielen</button>'
         : '<button class="btn primary big" data-act="start">Spiel starten</button>'
-    }</div>`,
-    { wide: true },
+    }</div></div>`,
+    { backdrop: startRegion() },
   );
 }
 export function showBuilt(x: SiteView): void {

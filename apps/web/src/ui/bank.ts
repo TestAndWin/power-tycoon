@@ -1,7 +1,9 @@
 /** Bank tab: loan, credit limit, borrowing and repaying. */
 import { INTEREST_FREE_SHARE, PLANT_BOOK, PLANT_BOOK_MIN, PLANT_DEPRECIATION, rateFor } from '@power-tycoon/engine';
-import { money, pct as pctOf } from '../format.js';
-import { disabledUnless, meP, V } from './common.js';
+import { esc, money, pct as pctOf, qStr } from '../format.js';
+import { S } from '../state.js';
+import { reportLineText } from '../texts.js';
+import { disabledUnless, help, meP, V } from './common.js';
 
 const pct = (x: number): string => pctOf(x, 2);
 
@@ -15,16 +17,56 @@ export function vBank(): string {
     cr = v.me.credit,
     lim = v.me.creditLimit,
     free = Math.max(0, lim - P.loan);
-  return `<div class="grid g2e"><section class="panel stack"><h2>Hausbank</h2>
-    <dl class="facts"><dt>Kasse</dt><dd class="${P.cash < 0 ? 'down' : ''}">${money(P.cash)}</dd><dt>Kredit</dt><dd>${money(P.loan)}</dd><dt>Kreditrahmen</dt><dd>${money(lim)}</dd><dt>Noch verfügbar</dt><dd>${money(free)}</dd><dt>Zinssatz</dt><dd>${pct(v.me.interest)} / Quartal</dd><dt>Zinslast</dt><dd>${money(P.loan * v.me.interest)} / Quartal</dd></dl>
-    <p class="muted" style="margin:0">Du nutzt ${pctOf(lim > 0 ? P.loan / lim : 0, 0)} deines Rahmens. Bis ${pct(INTEREST_FREE_SHARE)} zahlst du ${pct(C.interest)}. Darüber steigt der Zins stufenlos für den ganzen Kredit, je voller der Rahmen, desto steiler: ${pct(rateFor(lim * 0.75, lim))} bei drei Vierteln, ${pct(C.interest + C.interestRisk)} bei vollem Rahmen. Der Rahmen wird jedes Quartal neu berechnet, dein Zinssatz ändert sich also mit ihm.${free > 0 ? ` Schöpfst du den Rahmen aus, zahlst du ${money(lim * rateFor(lim, lim), true)} Zinsen je Quartal.` : ''}</p>
+  const used = lim > 0 ? Math.min(1, P.loan / lim) : 0;
+  const parts = [
+    { t: 'Anlagen & Flächen', n: cr.assets, c: 'var(--c0)' },
+    { t: 'Stromerlös', n: cr.sales, c: 'var(--c2)' },
+    { t: 'Förderkredit', n: cr.boost, c: 'var(--gold)' },
+    // the bank fills a small credit line up to its minimum
+    { t: 'Aufgefüllt bis zum Mindestrahmen', n: lim - cr.assets - cr.sales - cr.boost, c: 'var(--line)' },
+  ];
+  const sum = Math.max(
+    1,
+    parts.reduce((a, x) => a + x.n, 0),
+  );
+  return `<div class="grid g2e">${statement()}<section class="panel stack"><h2>Kredit</h2>
+    <div class="figs"><span><span class="label">Aufgenommen</span><b>${money(P.loan, true)}</b></span><span><span class="label">Noch frei</span><b>${money(free, true)}</b></span><span><span class="label">Zins je Quartal</span><b>${pct(v.me.interest)}</b><small>${money(P.loan * v.me.interest, true)}</small></span></div>
+    <div class="gauge" role="img" aria-label="${pctOf(used, 0)} des Rahmens von ${money(lim, true)} genutzt"><i style="width:${used * 100}%"></i><b style="left:${INTEREST_FREE_SHARE * 100}%"></b></div>
+    <div class="gaugecap"><span>${pctOf(used, 0)} von ${money(lim, true)} genutzt</span><span>ab ${pctOf(INTEREST_FREE_SHARE, 0)} steigt der Zins</span></div>
     <div class="row">${borrowButtons(free)}</div>
     <div class="row">${repayButtons(P.loan)}</div>
-  </section><section class="panel stack"><h3 style="margin-bottom:0">So setzt sich dein Rahmen zusammen</h3>
-    <dl class="facts"><dt>Anlagen &amp; Flächen (${pct(C.creditAssets)} des Buchwerts)</dt><dd>${money(cr.assets)}</dd><dt>Ertrag (${C.creditSales}× Ø Stromerlös der letzten ${C.creditSalesQuarters} Quartale)</dt><dd>${money(cr.sales)}</dd><dt>Förderkredit (Aufholbonus)</dt><dd>${cr.boost ? money(cr.boost) : '–'}</dd></dl>
-    <p class="muted" style="margin:0">Buchwert: Eine neue Anlage zählt nur noch ${pct(PLANT_BOOK)} der Baukosten und verliert je Betriebsquartal ${pct(PLANT_DEPRECIATION)} davon, bis ${pct(PLANT_BOOK_MIN)}. Bauen kurz vor Schluss kostet also Vermögen.</p>
-    <p class="muted" style="margin:0">Die Kasse zählt nicht: Geliehenes Geld erhöht den Rahmen nicht. Liegt dein Firmenwert mindestens ${pct(C.creditBoostFrom)} hinter dem Spitzenreiter, gibt die Förderbank ${pct(C.creditBoost)} des Rückstands dazu. Der Rahmen beträgt mindestens ${money(C.minCredit)}.</p>
-    <p class="muted" style="margin:0">Rutscht die Kasse zum Quartalsende ins Minus, gibt es einen Notkredit. Reicht der Rahmen nicht, ist dein Konzern insolvent.</p></section></div>`;
+    ${help(
+      'Wie steigt der Zins?',
+      `Bis ${pct(INTEREST_FREE_SHARE)} des Rahmens zahlst du ${pct(C.interest)}, darüber steigt der Satz stufenlos für den ganzen Kredit: ${pct(rateFor(lim * 0.75, lim))} bei drei Vierteln, ${pct(C.interest + C.interestRisk)} bei vollem Rahmen.${free > 0 ? ` Schöpfst du ihn aus, kostet das ${money(lim * rateFor(lim, lim), true)} je Quartal.` : ''} Der Rahmen wird jedes Quartal neu berechnet.`,
+    )}
+    <h3 class="subhead">Dein Rahmen: ${money(lim, true)}</h3>
+    <div class="split" aria-hidden="true">${parts.map((x) => (x.n > 0 ? `<i style="width:${(x.n / sum) * 100}%;background:${x.c}"></i>` : '')).join('')}</div>
+    <ul class="splitkey">${parts.map((x) => `<li><i class="dot" style="--oc:${x.c}"></i><span>${x.t}</span><b>${x.n >= 1 ? money(x.n, true) : '–'}</b></li>`).join('')}</ul>
+    ${help(
+      'Was zählt zum Rahmen?',
+      `${pct(C.creditAssets)} vom Buchwert deiner Anlagen und Flächen, dazu das ${C.creditSales}-Fache des mittleren Stromerlöses der letzten ${C.creditSalesQuarters} Quartale, mindestens aber ${money(C.minCredit, true)}. Eine neue Anlage zählt ${pct(PLANT_BOOK)} der Baukosten und verliert je Betriebsquartal ${pct(PLANT_DEPRECIATION)} davon, bis ${pct(PLANT_BOOK_MIN)}. Liegst du mindestens ${pct(C.creditBoostFrom)} hinter dem Spitzenreiter, gibt die Förderbank ${pct(C.creditBoost)} des Rückstands dazu.`,
+    )}
+    ${help('Was, wenn die Kasse leer ist?', 'Rutscht sie zum Quartalsende ins Minus, gibt es einen Notkredit. Reicht der Rahmen dafür nicht, ist dein Konzern insolvent.')}
+  </section></div>`;
+}
+
+/** The account statement: the bookings of the last quarter and what happened since. */
+function statement(): string {
+  const v = V(),
+    P = meP(),
+    rep = S.report;
+  const row = (t: string, n: number, cls = '') =>
+    `<tr class="${cls}"><td>${esc(t)}</td><td class="r ${n < 0 ? 'down' : ''}">${money(n)}</td></tr>`;
+  const since = rep ? P.cash - rep.endCash : 0;
+  const rows = rep
+    ? row(`Alter Kontostand`, rep.startCash, 'old') +
+      rep.lines.map((l) => row(reportLineText(l), l.amount)).join('') +
+      row(`Kontostand nach ${qStr(rep.year, rep.q)}`, rep.endCash, 'old') +
+      (since ? row('Aufträge und Kredite seither', since) : '')
+    : '<tr><td colspan="2" class="muted">Die Buchungen erscheinen nach dem nächsten Quartalsabschluss.</td></tr>';
+  return `<section class="statement"><header><b>HAUSBANK</b><span>Kontoauszug ${qStr(v.year, v.q)}</span></header>
+    <p class="holder">${esc(P.name)}</p>
+    <table><tbody>${rows}</tbody><tfoot>${row('Kontostand', P.cash)}</tfoot></table></section>`;
 }
 
 /**

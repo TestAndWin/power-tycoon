@@ -42,7 +42,7 @@ function gridBar(r: RegionKey): string {
     .filter((s) => s.mw > 0);
   // used and reserved capacity in the bar's tooltip, so the row above the map stays flat
   const detail = `${g.used} MW belegt + ${g.reserved} MW reserviert von ${cap} MW`;
-  return `<div class="gridwrap" title="${detail}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="label">Netz</span><span style="font-size:12px"><span class="mono">${g.free} MW</span> <span class="muted">frei für dich</span>${g.myReserved ? ' ' + info(`Davon ${reservationText(g.myReservations)}.`) : ''}</span></div>
+  return `<div class="gridwrap" title="${detail}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="label">Netz</span><span class="small"><span class="mono">${g.free} MW</span> <span class="muted">frei für dich</span>${g.myReserved ? ' ' + info(`Davon ${reservationText(g.myReservations)}.`) : ''}</span></div>
     <div class="gridbar" role="img" aria-label="${detail}">${seg.map((s) => `<i style="width:${(s.mw / cap) * 100}%;background:${s.c}"></i>`).join('')}${g.reserved ? `<i class="res" style="width:${(g.reserved / cap) * 100}%"></i>` : ''}</div></div>`;
 }
 export function ownBar(r: RegionKey): string {
@@ -213,9 +213,7 @@ function detail(): string {
     switch (act.type) {
       case 'survey':
         a.push(btn('survey', x.id, 'Ertragsgutachten', opt));
-        a.push(
-          `<p class="muted" style="font-size:12px;margin:0">Noch ${v.me.surveysLeft} von ${v.me.surveyLimit} Gutachten in diesem Quartal.</p>`,
-        );
+        a.push(`<p class="hint">Noch ${v.me.surveysLeft} von ${v.me.surveyLimit} Gutachten in diesem Quartal.</p>`);
         break;
       case 'lease':
         a.push(btn('lease', x.id, 'Pachtvertrag unterschreiben', opt, { cls: 'primary' }), fundsHint(opt));
@@ -241,9 +239,9 @@ function detail(): string {
           );
         if (opt.error === 'noGridCapacity')
           a.push(
-            `<p class="muted" style="font-size:12px;margin:0">Nicht genug freie Netzkapazität (${x.mw} MW nötig). Warte auf Netzausbau oder reserviere rechtzeitig.</p>`,
+            `<p class="hint">Nicht genug freie Netzkapazität (${x.mw} MW nötig). Warte auf Netzausbau oder reserviere rechtzeitig.</p>`,
           );
-        else if (x.own?.duelRisk) a.push(`<p class="duelhint" style="font-size:12px;margin:0">⚔ ${DUEL_HINT}</p>`);
+        else if (x.own?.duelRisk) a.push(`<p class="hint duelhint">⚔ ${DUEL_HINT}</p>`);
         break;
       case 'repower': {
         const L = plantDef(x.type!, 'large');
@@ -289,7 +287,7 @@ function detail(): string {
   }
   const permitButtons = permits.map(({ t, opt }) =>
     x.type
-      ? btn('permit', pv(t), 'Erneut beantragen: ' + pname(t), opt, { cls: 'primary' })
+      ? btn('permit', pv(t), 'Erneut beantragen: ' + pname(t), opt, { cls: t === permits[0]!.t ? 'primary' : '' })
       : btn('permit', pv(t), 'Antrag unterschreiben: ' + pname(t), opt, {
           cls: t === regionTypes[0] ? 'primary' : '',
         }),
@@ -297,7 +295,7 @@ function detail(): string {
   const costs = costsFor(v, UI.size);
   if (permits.length && !x.type)
     permitButtons.push(
-      `<p class="muted" style="font-size:12px;margin:0">Bau ab ≈ ${permits.map(({ t }) => `${PLANT_NAME[t]} (${plantDef(t, UI.size).mw} MW) ${money(costs[t].build, true)}`).join(', ')}</p>`,
+      `<p class="hint">Bau ab ≈ ${permits.map(({ t }) => `${PLANT_NAME[t]} (${plantDef(t, UI.size).mw} MW) ${money(costs[t].build, true)}`).join(', ')}</p>`,
     );
   // missing money for the cheapest permit (the others cost more)
   const cheapest = permits.slice().sort((p, q) => p.opt.cost - q.opt.cost)[0];

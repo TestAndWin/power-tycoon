@@ -1,5 +1,6 @@
 /** The rules sheet: explains the game once, like the rule booklet in a board game box. */
 import { openModal } from '../modal.js';
+import { startRegion } from './dialogs.js';
 
 const RULES: [string, string][] = [
   [
@@ -38,6 +39,6 @@ export function showRules(back: 'closeModal' | 'rulesBack'): void {
     `<article class="paper rules"><div class="mast"><h2>SPIELREGELN</h2></div>
     ${RULES.map(([h, t]) => `<section><h3>${h}</h3><p>${t}</p></section>`).join('')}</article>
     <div class="foot sticky"><button class="btn primary" data-act="${back}">${back === 'rulesBack' ? '← Zurück' : 'Verstanden'}</button></div>`,
-    { wide: true },
+    { wide: true, ...(back === 'rulesBack' ? { backdrop: startRegion() } : {}) },
   );
 }

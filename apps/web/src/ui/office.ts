@@ -186,7 +186,7 @@ function bubbles(): Bubble[] {
       n = siteName(x);
     const act = (a: string, label: string, action: Parameters<typeof optionFor>[0]) => {
       const o = optionFor(action);
-      return o ? btn(a, x.id, label, o, { cls: 'primary small' }) : '';
+      return o ? btn(a, x.id, label, o, { cls: 'small' }) : '';
     };
     if (code === 'leased')
       out.push({

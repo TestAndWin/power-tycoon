@@ -337,6 +337,11 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       "Mehr" sheet) instead of the tall header and nine scrolling tabs; the map table's landscape fills the
       table, with the regions as tabs above it; cash, loan and quarter in the header of every opened object.
 
+- [x] Design round (web only): figures instead of paragraphs in bank, market and lobby, the rules folded behind
+      a "?" (`help`); bank as an account statement, market as a dark terminal, applicants as files; the report
+      shows result, events and one line per rival, with the accounts folded; the start screen lies on a
+      full-screen landscape; one gold button per screen; six text sizes and three radii (`--fs-*`, `--r-*`).
+
 ## Step 2 – LLM rivals (separate planning later)
 
 - [ ] `LlmOpponent` implementing `OpponentStrategy`, Claude API with tool use (legal actions as tools)
