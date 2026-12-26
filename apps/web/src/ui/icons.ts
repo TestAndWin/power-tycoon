@@ -1,4 +1,4 @@
-/** Small line icons for tabs and overview tiles (24×24, stroke = currentColor). */
+/** Small line icons for the bottom bar and overview tiles (24×24, stroke = currentColor). */
 const svg = (d: string) =>
   `<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -30,5 +30,6 @@ export const ICON = {
   gen: svg(
     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   ),
+  more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>'),
   leaf: svg('<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l7-7"/>'),
 } as const;

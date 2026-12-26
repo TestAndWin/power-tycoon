@@ -1,8 +1,8 @@
 /**
  * Page frame: top bar, and the main view. On desktop the main view is the office and every area opens as the
- * object it lives in (see `devices.ts`); on a phone the areas are tabs and the office is the head of the first one.
+ * object it lives in (see `devices.ts`); on a phone a bottom bar switches the areas and the office is the head of the first one.
  */
-import { esc, eur, money, qStr } from '../format.js';
+import { esc, money, qStr } from '../format.js';
 import { registerScenes, swapKeepingScenes } from '../scene/index.js';
 import { PHONE_TIME, resizeOffice } from '../scene/office.js';
 import { SND } from '../sound.js';
@@ -13,7 +13,17 @@ import { vAwards, vBoard, vDecision } from './board.js';
 import { drawChart } from './chart.js';
 import { LOGO, meP, todo, V } from './common.js';
 import { crest } from './companies.js';
-import { deviceHead, deviceHtml, deviceTitle, sameKind, stopClosing, swapIn, zoomIn, zoomOut } from './devices.js';
+import {
+  deviceHead,
+  deviceHtml,
+  deviceTitle,
+  sameKind,
+  stopClosing,
+  swapIn,
+  wallet,
+  zoomIn,
+  zoomOut,
+} from './devices.js';
 import { ICON } from './icons.js';
 import { vLobby } from './lobby.js';
 import { vMarket } from './market.js';
@@ -28,42 +38,57 @@ const SPK_ON =
 const SPK_OFF =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 
+const soundButton = (label: string): string =>
+  `<button class="btn icon" data-act="sound" aria-label="Ton ${SND.on ? 'aus' : 'an'}schalten" title="Ton ${SND.on ? 'aus' : 'an'}">${SND.on ? SPK_ON : SPK_OFF}${label}</button>`;
+
 export function render(): void {
   if (!S.view) return;
   renderTop();
-  renderTabs();
   renderView();
 }
+/** The bars around the view: the header, and on a phone the bottom bar. */
 export function renderTop(): void {
-  const v = V(),
-    P = meP(),
-    ph = v.market.priceHist,
-    d = ph.length > 1 ? ph[ph.length - 1]! - ph[ph.length - 2]! : 0;
-  const alive = v.players.filter((p) => !p.out).length;
-  $('#top')!.innerHTML = `
-    <div class="hq">${crest(0, 38)}<div class="hq-name"><span class="game">${LOGO}Wattmogul · ${HQ_TEXT[v.me.hq].name}</span><b>${esc(P.name)}</b></div></div>
-    <div class="stats">
-      <div class="stat cal"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)} <span class="season s${v.q}">${SEASON_NAME[v.q]}</span></span></div>
-      ${
-        // on desktop the office shows cash, loan and price (laptop, exchange monitor); only the phone needs them here
-        isPhone()
-          ? `<button class="stat res linkstat" data-act="tab" data-v="bank" title="Bank öffnen"><i class="tok coin" aria-hidden="true">€</i><span><span class="label">Kasse</span><span class="v ${P.cash < 0 ? 'down' : ''}">${money(P.cash)}</span></span></button>
-      <div class="stat res"><i class="tok debt" aria-hidden="true">%</i><span><span class="label">Kredit</span><span class="v">${money(P.loan)}</span></span></div>
-      <div class="stat res"><i class="tok volt" aria-hidden="true">⚡</i><span><span class="label">Strompreis</span><span class="v">${eur(v.market.price)} <span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'}${Math.abs(d)}</span></span></span></div>`
-          : ''
-      }
-      <div class="stat rank r${v.me.rank}"><i class="ribbon" aria-hidden="true">${v.me.rank}</i><span><span class="label">Rang</span><span class="v">${v.me.rank} von ${alive}</span></span></div>
-    </div>
-    <div class="row" style="flex-wrap:nowrap"><button class="btn icon" data-act="rules" aria-label="Spielregeln" title="Spielregeln">?</button><button class="btn icon" data-act="sound" aria-label="Ton ${SND.on ? 'aus' : 'an'}schalten" title="Ton ${SND.on ? 'aus' : 'an'}">${SND.on ? SPK_ON : SPK_OFF}</button>
-    ${v.over ? '<button class="btn primary big endq" data-act="newGameDlg">Neues Spiel</button>' : `<button class="btn primary big endq" data-act="endQuarter" ${S.busy ? 'disabled' : ''}>Quartal beenden →</button>`}</div>`;
+  const v = V();
+  const endq = v.over
+    ? '<button class="btn primary big endq" data-act="newGameDlg">Neues Spiel</button>'
+    : `<button class="btn primary big endq" data-act="endQuarter" ${S.busy ? 'disabled' : ''}>Quartal beenden →</button>`;
+  const phone = isPhone();
+  $('#top')!.innerHTML = phone ? phoneTop() : deskTop(endq);
+  $('#dock')!.innerHTML = phone ? dock(endq) : '';
 }
 
-/** Phone tabs: area key and label. */
+function deskTop(endq: string): string {
+  const v = V(),
+    alive = v.players.filter((p) => !p.out).length;
+  // the office shows cash, loan and price (laptop, exchange monitor), an opened object has them in its header
+  return `
+    <div class="hq">${crest(0, 38)}<div class="hq-name"><span class="game">${LOGO}Wattmogul · ${HQ_TEXT[v.me.hq].name}</span><b>${esc(meP().name)}</b></div></div>
+    <div class="stats">
+      <div class="stat cal"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)} <span class="season s${v.q}">${SEASON_NAME[v.q]}</span></span></div>
+      <div class="stat rank r${v.me.rank}"><i class="ribbon" aria-hidden="true">${v.me.rank}</i><span><span class="label">Rang</span><span class="v">${v.me.rank} von ${alive}</span></span></div>
+    </div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn icon" data-act="rules" aria-label="Spielregeln" title="Spielregeln">?</button>${soundButton('')}
+    ${endq}</div>`;
+}
+
+/** Phone: one slim line that stays in view. */
+function phoneTop(): string {
+  const v = V(),
+    P = meP(),
+    alive = v.players.filter((p) => !p.out).length;
+  return `<button class="stat res linkstat" data-act="tab" data-v="bank" title="Bank öffnen"><i class="tok coin" aria-hidden="true">€</i><span><span class="label">Kasse</span><span class="v ${P.cash < 0 ? 'down' : ''}">${money(P.cash)}</span></span></button>
+    <div class="stat when"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)}</span></div>
+    <button class="stat rank linkstat r${v.me.rank}" data-act="tab" data-v="rivals" title="Konkurrenz öffnen" aria-label="Rang ${v.me.rank} von ${alive}"><i class="ribbon" aria-hidden="true">${v.me.rank}</i></button>`;
+}
+
+/** Phone areas: key and label. The first ones are in the bottom bar, the others in its "Mehr" sheet. */
 const AREAS = [
   ['overview', 'Büro'],
   ['sites', 'Standorte'],
   ['market', 'Markt'],
   ['bank', 'Bank'],
+] as const;
+const MORE_AREAS = [
   ['board', 'Vorstand'],
   ['lobby', 'Lobby'],
   ['rivals', 'Konkurrenz'],
@@ -71,14 +96,20 @@ const AREAS = [
   ['news', 'Zeitung'],
 ] as const;
 
-function renderTabs(): void {
-  const n = todo().length + (V().me.decision ? 1 : 0);
-  $('#tabs')!.innerHTML = isPhone()
-    ? AREAS.map(
-        ([k, l]) =>
-          `<button class="tab" role="tab" aria-selected="${UI.tab === k}" data-act="tab" data-v="${k}">${ICON[k]}<span>${l}</span>${k === 'overview' && n ? ` <span class="badge">${n}</span>` : ''}</button>`,
-      ).join('')
+/** Phone: the bottom bar with the main action and the areas, always within reach of the thumb. */
+function dock(endq: string): string {
+  const v = V(),
+    n = todo().length + (v.me.decision ? 1 : 0);
+  const area = ([k, l]: readonly [keyof typeof ICON, string], cls: string) =>
+    `<button class="${cls}" ${UI.tab === k ? 'aria-current="page"' : ''} data-act="tab" data-v="${k}">${ICON[k]}<span>${l}</span>${k === 'overview' && n ? `<span class="badge">${n}</span>` : ''}</button>`;
+  const inMore = MORE_AREAS.some(([k]) => k === UI.tab);
+  const sheet = UI.more
+    ? `<div class="mshade" data-act="more"></div><div class="msheet" id="moreSheet">
+      <div class="mhead">${crest(0, 34)}<div class="hq-name"><b>${esc(meP().name)}</b><span class="muted">${HQ_TEXT[v.me.hq].name}</span></div></div>
+      <div class="mgrid">${MORE_AREAS.map((a) => area(a, 'mitem')).join('')}</div>
+      <div class="mfoot"><button class="btn icon" data-act="rules">?<span>Spielregeln</span></button>${soundButton(`<span>Ton ${SND.on ? 'aus' : 'an'}</span>`)}</div></div>`
     : '';
+  return `${sheet}<div class="dock">${endq}<div class="dtabs">${AREAS.map((a) => area(a, 'dtab')).join('')}<button class="dtab ${inMore ? 'here' : ''}" data-act="more" aria-expanded="${UI.more}" aria-controls="moreSheet">${ICON.more}<span>Mehr</span></button></div></div>`;
 }
 
 const VIEWS: Record<string, () => string> = {
@@ -111,6 +142,7 @@ function renderView(): void {
     shownFolder = null;
   }
   document.body.classList.toggle('desk', !phone);
+  document.body.classList.toggle('phone', phone);
   if (phone) {
     UI.folder = null;
     el.classList.toggle('enter', UI.tab !== shownTab);
@@ -161,7 +193,7 @@ function renderFolder(phone: boolean): void {
       dev.dataset.area = k;
       dev.setAttribute('aria-label', deviceTitle(k));
       dev.querySelector('.dhead')!.outerHTML = deviceHead(k);
-    }
+    } else dev.querySelector('.wallet')!.outerHTML = wallet();
     swapKeepingScenes(sheet, (VIEWS[k] ?? vOverview)());
     sheet.scrollTop = scroll;
   } else {

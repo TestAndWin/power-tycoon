@@ -230,6 +230,7 @@ async function resolveChallenge(ch: Challenge): Promise<void> {
 async function endQuarter(): Promise<void> {
   if (!S.game || S.busy || modalLocked) return;
   S.busy = true;
+  UI.more = false;
   SND.stamp();
   renderTop();
   try {
@@ -293,8 +294,16 @@ async function startGame(): Promise<void> {
 function openArea(v: string): void {
   UI.tab = v;
   UI.folder = isPhone() ? null : v;
+  UI.more = false;
   render();
   if (isPhone()) window.scrollTo({ top: 0 });
+}
+
+/** Phone: opens or closes the sheet with the other areas above the bottom bar. */
+function toggleMore(): void {
+  UI.more = !UI.more;
+  renderTop();
+  $(UI.more ? '.mitem' : '.dtab[data-act="more"]')?.focus({ preventScroll: true });
 }
 
 /** Returns from the rules sheet to the start dialog it was opened from. */
@@ -302,6 +311,7 @@ let rulesBack = (): void => closeModal();
 
 const A: Record<string, (v: string, el: HTMLElement) => void> = {
   tab: (v) => openArea(v),
+  more: () => toggleMore(),
   closeFolder: () => {
     UI.folder = null;
     UI.tab = 'overview';
@@ -368,6 +378,7 @@ const A: Record<string, (v: string, el: HTMLElement) => void> = {
   newGameDlg: () => showStart(false, S.view?.me.name, yearsOf(S.view)),
   start: () => void startGame(),
   rules: () => {
+    if (UI.more) toggleMore();
     // from the start dialog: keep its inputs for the way back
     const name = $<HTMLInputElement>('#sName');
     if (!name) return showRules('closeModal');
@@ -469,6 +480,7 @@ document.addEventListener('keydown', (e) => {
     else if ($('[data-act="closeModal"]')) closeModal();
     else if ($('[data-act="rulesBack"]')) rulesBack();
   } else if (UI.folder) A.closeFolder!('', document.body);
+  else if (UI.more) toggleMore();
 });
 // a click on the dimmed office around the opened object closes it
 document.addEventListener('click', (e) => {
@@ -480,7 +492,7 @@ window.addEventListener('resize', () => {
   clearTimeout(rzT);
   rzT = setTimeout(() => {
     if (!S.view) return;
-    // switching between the phone tabs and the desktop office needs a full render
+    // switching between the phone layout and the desktop office needs a full render
     if (isPhone() !== wasPhone) {
       wasPhone = isPhone();
       render();

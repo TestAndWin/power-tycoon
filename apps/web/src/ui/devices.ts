@@ -2,8 +2,9 @@
  * Desktop: every area opens as the object it lives in on the office (laptop, exchange monitor, phone,
  * newspaper, map table, …). The camera zooms from the object in the office to the full-size object and back.
  */
-import { esc } from '../format.js';
+import { esc, money, qStr } from '../format.js';
 import { RMO } from '../state.js';
+import { meP, V } from './common.js';
 
 type Kind = 'laptop' | 'monitor' | 'phone' | 'paper' | 'table' | 'cork' | 'cabinet' | 'dossier' | 'backroom';
 
@@ -25,19 +26,26 @@ export const deviceTitle = (k: string): string => DEVICE[k]?.title ?? '';
 
 const BACK = '<button class="btn small back" data-act="closeFolder">← Zurück</button>';
 
-/** The header on the object: back button and title, styled per object. */
+/** Cash, loan and quarter on every opened object: this is where the money is spent. */
+export function wallet(): string {
+  const v = V(),
+    P = meP();
+  return `<div class="wallet"><span class="stat res"><i class="tok coin" aria-hidden="true">€</i><span><span class="label">Kasse</span><span class="v ${P.cash < 0 ? 'down' : ''}">${money(P.cash)}</span></span></span><span class="stat res loan"><i class="tok debt" aria-hidden="true">%</i><span><span class="label">Kredit</span><span class="v">${money(P.loan)}</span></span></span><span class="stat when"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)}</span></span></div>`;
+}
+
+/** The header on the object: back button, title and wallet, styled per object. */
 export function deviceHead(k: string): string {
   const d = DEVICE[k] ?? DEVICE.overview!;
   switch (d.kind) {
     case 'laptop':
     case 'monitor':
-      return `<div class="dhead"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${BACK}<h2>${esc(d.title)}</h2><span class="dapp">${esc(d.app ?? '')}</span></div>`;
+      return `<div class="dhead"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${BACK}<h2>${esc(d.title)}</h2><span class="dapp">${esc(d.app ?? '')}</span>${wallet()}</div>`;
     case 'phone':
-      return `<div class="dhead">${BACK}<h2>${esc(d.title)}</h2></div>`;
+      return `<div class="dhead">${BACK}<h2>${esc(d.title)}</h2>${wallet()}</div>`;
     case 'paper':
-      return `<div class="dhead">${BACK}</div>`;
+      return `<div class="dhead">${BACK}${wallet()}</div>`;
     default:
-      return `<div class="dhead">${BACK}<h2><span class="plate">${esc(d.title)}</span></h2></div>`;
+      return `<div class="dhead">${BACK}<h2><span class="plate">${esc(d.title)}</span></h2>${wallet()}</div>`;
   }
 }
 

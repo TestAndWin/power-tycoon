@@ -333,6 +333,10 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       the quarter and blink on the office wall, new pins drop onto the wall map; the game ends with a time
       lapse of the four regions and a podium. Every shot can be skipped; none with reduced motion.
 
+- [x] Layout round (web only): phone with one slim header line and a bottom bar (end of quarter, four areas,
+      "Mehr" sheet) instead of the tall header and nine scrolling tabs; the map table's landscape fills the
+      table, with the regions as tabs above it; cash, loan and quarter in the header of every opened object.
+
 ## Step 2 – LLM rivals (separate planning later)
 
 - [ ] `LlmOpponent` implementing `OpponentStrategy`, Claude API with tool use (legal actions as tools)

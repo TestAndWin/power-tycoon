@@ -13,6 +13,8 @@ export const UI = {
   confirm: null as string | null,
   /** Desktop: the area opened from the office (a key as in `tab`), null = the office. */
   folder: null as string | null,
+  /** Phone: the sheet with the areas that have no place of their own in the bottom bar is open. */
+  more: false,
 };
 
 /** Current game: the last view from the server replaces the legacy global `G`. */
@@ -28,7 +30,7 @@ export const S = {
   mood: {} as Record<number, 'grin' | 'sad' | null>,
 };
 
-/** Phone layout: tabs instead of the office with its objects. */
+/** Phone layout: a bottom bar instead of the office with its objects. */
 export const isPhone = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
 
 export const $ = <T extends HTMLElement = HTMLElement>(s: string): T | null => document.querySelector<T>(s);

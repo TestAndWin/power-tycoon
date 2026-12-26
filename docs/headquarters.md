@@ -67,7 +67,8 @@ zooms back out. Links inside an area (e.g. "Alle" news) swap the object without 
 
 **Phone (< 760 px)**
 
-Tabs stay as today. The overview tab gets a cropped office picture (desk with the board members) as
+One slim header line (cash, quarter, rank) stays in view. A bar at the bottom holds "Quartal beenden" and the
+areas Büro, Standorte, Markt and Bank; the others are in its "Mehr" sheet. The overview gets a cropped office picture (desk with the board members) as
 header, the board messages and the documents look the same as on desktop.
 
 ## 2. People
@@ -174,8 +175,8 @@ rival folder.
   objects, people, light), reusing `effects.ts` (texture, vignette) and `palette.ts`. The HQ level picks the
   room. Hotspots are HTML buttons absolutely positioned from the same geometry the scene uses.
 - Opened objects: `ui/devices.ts` (object per area, camera zoom); `vSites`, `vMarket`, … render into the
-  object's screen or sheet. `UI.tab` stays as the state of the open area so phone tabs and desktop objects
-  share it.
+  object's screen or sheet. The header of every object shows cash, loan and quarter (`wallet`). `UI.tab` stays as the state of the open area so the phone's bottom bar and
+  the desktop objects share it.
 - Engine: new actions `hireExecutive`, `fireExecutive`, `decide`, `upgradeHq`; new state `Player.board`,
   `Player.hq`, `Player.decision`; view fields for them; new events (`executiveHired`, `decisionOffered`,
   `decisionTaken`, `hqUpgraded`, `awardWon`). All in `API.md` and `ARCHITECTURE.md` once implemented.
