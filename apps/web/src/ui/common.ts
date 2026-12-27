@@ -101,14 +101,14 @@ export function btn(
 
 /**
  * Note under a button that is blocked by money: how much is missing and, if the credit line covers it, a
- * jump to the bank. Empty for other options.
+ * jump to the bank. Empty for other options. `what` names the purchase if several buttons share the note.
  */
-export function fundsHint(opt: ActionOption | undefined): string {
+export function fundsHint(opt: ActionOption | undefined, what = ''): string {
   if (!opt || opt.error !== 'insufficientFunds') return '';
   const v = V(),
     miss = opt.cost - v.me.cash,
     room = v.me.creditLimit - v.me.loan;
-  return `<p class="hint">Es fehlen ${money(miss, true)}. ${
+  return `<p class="hint">${what ? `Für die ${what}` : 'Es'} fehlen ${money(miss, true)}. ${
     room >= miss
       ? `<button class="btn small" data-act="tab" data-v="bank">Kredit aufnehmen <small>noch ${money(room, true)} frei</small></button>`
       : 'Auch der freie Kreditrahmen reicht nicht.'

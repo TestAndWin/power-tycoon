@@ -3,7 +3,7 @@ import { DETECTIVE_KEYS, TRICK_KEYS, trickTargetIds, type PlayerSummary } from '
 import { esc, money, turnStr } from '../format.js';
 import { UI } from '../state.js';
 import { DEPT_TEXT, DETECTIVE_TEXT, detectivesText, GRADE_TEXT, PLANT_NAME, siteName, TRICK_TEXT } from '../texts.js';
-import { disabledUnless, help, optionFor, V } from './common.js';
+import { disabledUnless, fundsHint, help, optionFor, V } from './common.js';
 import { crest } from './companies.js';
 
 /** A small labelled meter for a share (chance, protection). */
@@ -49,7 +49,12 @@ function detectives(): string {
     if (!opt) return '';
     return `<button class="sabopt" data-act="hire" data-v="${k}" ${disabledUnless(opt.action)}><b>${DETECTIVE_TEXT[k].name}</b><span class="mono">${money(D.cost, true)} · ${v.constants.detectiveQuarters} Q</span>${meter('Schutz vor Tricks', 1 - D.shield)}${meter('Täter enttarnt', D.catchFailed)}</button>`;
   }).join('');
-  return `<section class="panel stack"><div class="phead"><h3>Detektive</h3></div>${status}${offers ? `<div class="sab two">${offers}</div>` : ''}${help('Was bringen Detektive?', `${DETECTIVE_TEXT.basic.name}: ${DETECTIVE_TEXT.basic.desc}<br>${DETECTIVE_TEXT.pro.name}: ${DETECTIVE_TEXT.pro.desc}<br>Enttarnt werden vor allem Täter, deren Trick scheitert – manchmal auch nach einem Erfolg.`)}</section>`;
+  // a greyed-out agency says why: the cheapest one that the cash does not cover
+  const poor = DETECTIVE_KEYS.find(
+    (k) => optionFor({ type: 'hireDetectives', level: k })?.error === 'insufficientFunds',
+  );
+  const hint = poor ? fundsHint(optionFor({ type: 'hireDetectives', level: poor }), DETECTIVE_TEXT[poor].name) : '';
+  return `<section class="panel stack"><div class="phead"><h3>Detektive</h3></div>${status}${offers ? `<div class="sab two">${offers}</div>` : ''}${hint}${help('Was bringen Detektive?', `${DETECTIVE_TEXT.basic.name}: ${DETECTIVE_TEXT.basic.desc}<br>${DETECTIVE_TEXT.pro.name}: ${DETECTIVE_TEXT.pro.desc}<br>Enttarnt werden vor allem Täter, deren Trick scheitert – manchmal auch nach einem Erfolg.`)}</section>`;
 }
 
 export function vLobby(): string {
