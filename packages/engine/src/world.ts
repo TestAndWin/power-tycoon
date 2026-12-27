@@ -2,7 +2,7 @@
 import { historicFor, REGION_KEYS, STORM_FAULT, WORLD_EVENT_CHANCE, WORLD_EVENTS, type HistoricDef } from './data.js';
 import { emit } from './events.js';
 import { pick, randomOf } from './rng.js';
-import { operating } from './rules.js';
+import { isLastQuarter, operating } from './rules.js';
 import type { GameEvent, GameState, WorldEventKey } from './types.js';
 
 /** Resets the quarter's effects (`g.fx`), then applies the historic event of this quarter and maybe a random one. */
@@ -33,7 +33,7 @@ function randomEvent(g: GameState, out: GameEvent[]): void {
   for (const f of ['wind', 'solar', 'hydro', 'price', 'spread'] as const) if (E[f] !== undefined) fx[f] = E[f];
   if (E.base) g.base *= E.base;
   if (E.target) g.target *= E.target;
-  if (key === 'stormSeries')
+  if (key === 'stormSeries' && !isLastQuarter(g))
     for (const x of g.sites) {
       if (operating(x) && x.type === 'off' && r() < STORM_FAULT) {
         x.fault = true;

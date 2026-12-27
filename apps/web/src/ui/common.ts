@@ -51,8 +51,9 @@ export function siteStatus(x: SiteView): { code: SiteStatusCode; t: string; k: K
   return { code, t: siteStatusText(code, x), k: STATUS_KIND[code] };
 }
 
-/** Open tasks of the player ("Handlungsbedarf"). */
+/** Open tasks of the player ("Handlungsbedarf"); none once the game is over. */
 export function todo(): { x: SiteView; t: string; k: Kind }[] {
+  if (V().over) return [];
   const L: { x: SiteView; t: string; k: Kind }[] = [];
   for (const x of V().sites) {
     if (x.owner !== V().playerId) continue;

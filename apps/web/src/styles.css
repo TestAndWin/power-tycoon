@@ -535,6 +535,9 @@ body.phone #detail {
   background: var(--bad);
   color: #fff;
 }
+.btn.confirm:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 82%, #000);
+}
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

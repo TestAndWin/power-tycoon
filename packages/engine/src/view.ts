@@ -157,7 +157,8 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
       built: x.built,
       fail: x.fail,
       grid: x.grid,
-      fault: x.fault,
+      // an old fault does not matter any more once the game is over
+      fault: x.fault && !g.over,
       curtail: x.curtail,
       lease: x.lease,
       surveyCost: surveyCost(x),

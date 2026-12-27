@@ -24,6 +24,7 @@ import {
   genEstimate,
   genOffers,
   interestRate,
+  isLastQuarter,
   isStore,
   operating,
   rejectChance,
@@ -251,7 +252,7 @@ function produce(g: GameState, price: number, out: GameEvent[]): Map<PlayerId, O
       }
       continue;
     }
-    if (r() < 0.025) {
+    if (r() < 0.025 && !isLastQuarter(g)) {
       x.fault = true;
       out.push({ type: 'plantFault', playerId: x.owner, siteId: x.id, cause: 'technical' });
       continue;

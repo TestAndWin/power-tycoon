@@ -144,6 +144,9 @@ export const surveyCost = (x: Site): number => (x.r === 'ns' ? 0.3e6 : 0.05e6);
 
 /** Owned, built and connected (a fault only pauses production). Works on sites and site views. */
 export const operating = (x: Pick<Site, 'owner' | 'built' | 'grid'>): boolean => x.owner >= 0 && x.built && x.grid;
+/** The last quarter of the game: plants no longer fail, nobody could repair them. */
+export const isLastQuarter = (g: Pick<GameState, 'year' | 'q' | 'endYear'>): boolean =>
+  (g.endYear - g.year) * 4 - g.q <= 1;
 /** Operating and producing this quarter: no fault and not offline for repowering. */
 export const producing = (x: Pick<Site, 'owner' | 'built' | 'grid' | 'fault' | 'offline'>): boolean =>
   operating(x) && !x.fault && x.offline <= 0;

@@ -293,6 +293,7 @@ interface OpponentStrategy {
 - `repair` (optional) runs right after the quarter (production done, next quarter begun): the rival repairs
   the plants that failed in it, so they are not shown broken during the human's turn. Its events go into the
   rival's action log of that quarter.
+- In the last quarter no plant fails any more (`isLastQuarter`), and the view of a finished game shows no faults.
 - `SmartOpponent` (phase 6; the legacy rival AI was removed, and since the October 2026 play-test there is only
   one level – the former `hard`): values every project by its expected contribution to net worth at game end
   along its timeline (permit → build → connect, only finished parts count at the end), with a forecast of

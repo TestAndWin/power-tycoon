@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, endQuarter, HIST, historicFor, playerView } from '../src/index.js';
+import { setupSite } from './helpers.js';
 
 const game = (years?: number) => createGame({ companyName: 'Kurz AG', autoMinigames: true, seed: 7, years });
 
@@ -38,5 +39,22 @@ describe('game length', () => {
     expect(g.over).toBe('time');
     expect(seen).toBe(milestones);
     expect(milestones).toBe(HIST.length);
+  });
+  it('no plant fails in the last quarter, and a finished game shows no faults', async () => {
+    let faultsBefore = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = createGame({ companyName: 'Kurz AG', autoMinigames: true, seed, years: 5 });
+      for (const x of g.sites) setupSite(g, x.id, 0, 'operating');
+      g.year = 2030;
+      g.q = 2;
+      const third = await endQuarter(g, []);
+      faultsBefore += third.report.events.filter((e) => e.type === 'plantFault').length;
+      const last = await endQuarter(third.state, []);
+      expect(last.state.over).toBe('time');
+      expect(last.report.events.filter((e) => e.type === 'plantFault')).toEqual([]);
+      expect(playerView(last.state, 0).sites.filter((x) => x.fault)).toEqual([]);
+    }
+    // the quarter before still has them
+    expect(faultsBefore).toBeGreaterThan(0);
   });
 });
