@@ -25,7 +25,7 @@ export function vNews(): string {
   const k: Record<string, string> = { bad: 'bad', good: 'good', world: 'warn', sab: 'warn', comp: 'acc', info: '' },
     l: Record<string, string> = {
       bad: 'Gegen dich',
-      good: 'Abgewehrt',
+      good: 'Erfolg',
       world: 'Welt',
       sab: 'Lobby',
       comp: 'Konkurrenz',

@@ -2955,7 +2955,7 @@ body.zoom #view {
 .dev .back {
   flex: none;
 }
-/* cash, loan and quarter in the header of every object but the bank */
+/* cash, loan and quarter in the header of every object but the bank and the newspaper */
 .wallet {
   flex: none;
   display: flex;
