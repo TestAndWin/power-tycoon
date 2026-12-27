@@ -4389,6 +4389,22 @@ body.zoom #view {
   margin-top: auto;
   padding-top: 4px;
 }
+/* an agency is a card with a button of its own, the tricks are cards to choose from */
+.sabopt.agency,
+.sabopt.agency:hover {
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+@media (max-width: 620px) {
+  .sab.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.agency .btn {
+  margin-top: 8px;
+  align-self: flex-start;
+}
 .picked {
   margin: 0;
   padding-left: 12px;

@@ -3,7 +3,7 @@ import { DETECTIVE_KEYS, TRICK_KEYS, trickTargetIds, type PlayerSummary } from '
 import { esc, money, turnStr } from '../format.js';
 import { UI } from '../state.js';
 import { DEPT_TEXT, DETECTIVE_TEXT, detectivesText, GRADE_TEXT, PLANT_NAME, siteName, TRICK_TEXT } from '../texts.js';
-import { disabledUnless, fundsHint, help, optionFor, V } from './common.js';
+import { btn, disabledUnless, fundsHint, help, optionFor, V } from './common.js';
 import { crest } from './companies.js';
 
 /** A small labelled meter for a share (chance, protection). */
@@ -47,7 +47,8 @@ function detectives(): string {
     const D = v.detectives[k],
       opt = optionFor({ type: 'hireDetectives', level: k });
     if (!opt) return '';
-    return `<button class="sabopt" data-act="hire" data-v="${k}" ${disabledUnless(opt.action)}><b>${DETECTIVE_TEXT[k].name}</b><span class="mono">${money(D.cost, true)} · ${v.constants.detectiveQuarters} Q</span>${meter('Schutz vor Tricks', 1 - D.shield)}${meter('Täter enttarnt', D.catchFailed)}</button>`;
+    const label = mine?.level === k ? 'Unter Vertrag' : 'Beauftragen';
+    return `<div class="sabopt agency"><b>${DETECTIVE_TEXT[k].name}</b><span class="mono">${v.constants.detectiveQuarters} Quartale Schutz</span>${meter('Schutz vor Tricks', 1 - D.shield)}${meter('Täter enttarnt', D.catchFailed)}${btn('hire', k, label, opt, { cls: 'small' })}</div>`;
   }).join('');
   // a greyed-out agency says why: the cheapest one that the cash does not cover
   const poor = DETECTIVE_KEYS.find(
