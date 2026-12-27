@@ -1209,6 +1209,21 @@ body.phone #detail {
     transform 0.12s,
     box-shadow 0.12s;
 }
+/* open tasks in the region, like the number on the office map */
+.rcwrap > .badge {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-width: 2px;
+  font-size: var(--fs-s);
+  font-weight: 800;
+  pointer-events: none;
+}
 .rcard:hover:not([aria-pressed='true']) {
   transform: translateY(-2px);
   box-shadow: 0 5px 0 var(--edge);

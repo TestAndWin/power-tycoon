@@ -32,7 +32,7 @@ import {
   sizeSuffix,
 } from '../texts.js';
 import { crest } from './companies.js';
-import { btn, disabledUnless, fundsHint, shortName, siteOptions, siteStatus, V } from './common.js';
+import { btn, disabledUnless, fundsHint, shortName, siteOptions, siteStatus, todo, V } from './common.js';
 
 function gridBar(r: RegionKey): string {
   const g = V().grid[r],
@@ -63,10 +63,14 @@ export function vSites(): string {
     r = UI.region,
     R = REGIONS[r];
   // the regions as picture cards, each with its own little landscape
+  const tasks = todo();
   const cards = REGION_KEYS.map((k) => {
+    // the badge splits the number on the office map by region
+    const open = tasks.filter((t) => t.x.r === k).length,
+      openText = open ? `${open} offene Aufgabe${open > 1 ? 'n' : ''}. ` : '';
     const n = v.sites.filter((x) => x.r === k && x.owner === v.playerId).length;
     // the region's description appears next to the card on hover
-    return `<div class="rcwrap"><button class="rcard" aria-pressed="${k === r}" data-act="region" data-v="${k}" aria-description="${esc(REGION_TEXT[k].desc)}"><canvas data-scene="${k}" data-mini="1" aria-hidden="true"></canvas><span class="rcap"><b>${REGION_TEXT[k].name}</b><span class="n">${n}/${SITES_PER_REGION}</span>${ownBar(k)}</span></button><span class="tip" aria-hidden="true">${REGION_TEXT[k].desc} ★ markiert deine Flächen.</span></div>`;
+    return `<div class="rcwrap"><button class="rcard" aria-pressed="${k === r}" data-act="region" data-v="${k}" aria-description="${openText}${esc(REGION_TEXT[k].desc)}"><canvas data-scene="${k}" data-mini="1" aria-hidden="true"></canvas><span class="rcap"><b>${REGION_TEXT[k].name}</b><span class="n">${n}/${SITES_PER_REGION}</span>${ownBar(k)}</span></button>${open ? `<span class="badge" aria-hidden="true">${open}</span>` : ''}<span class="tip" aria-hidden="true">${REGION_TEXT[k].desc} ★ markiert deine Flächen.</span></div>`;
   }).join('');
   const climate = [
     R.wind
