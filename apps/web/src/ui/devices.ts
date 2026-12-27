@@ -26,7 +26,7 @@ export const deviceTitle = (k: string): string => DEVICE[k]?.title ?? '';
 
 const BACK = '<button class="btn small back" data-act="closeFolder">← Zurück</button>';
 
-/** Cash, loan and quarter on every opened object: this is where the money is spent. */
+/** Cash, loan and quarter on every opened object (the bank shows them itself): this is where the money is spent. */
 export function wallet(): string {
   const v = V(),
     P = meP();
@@ -39,7 +39,7 @@ export function deviceHead(k: string): string {
   switch (d.kind) {
     case 'laptop':
     case 'monitor':
-      return `<div class="dhead"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${BACK}<h2>${esc(d.title)}</h2><span class="dapp">${esc(d.app ?? '')}</span>${wallet()}</div>`;
+      return `<div class="dhead"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${BACK}<h2>${esc(d.title)}</h2><span class="dapp">${esc(d.app ?? '')}</span>${k === 'bank' ? '' : wallet()}</div>`;
     case 'phone':
       return `<div class="dhead">${BACK}<h2>${esc(d.title)}</h2>${wallet()}</div>`;
     case 'paper':

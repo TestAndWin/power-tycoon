@@ -193,7 +193,10 @@ function renderFolder(phone: boolean): void {
       dev.dataset.area = k;
       dev.setAttribute('aria-label', deviceTitle(k));
       dev.querySelector('.dhead')!.outerHTML = deviceHead(k);
-    } else dev.querySelector('.wallet')!.outerHTML = wallet();
+    } else {
+      const w = dev.querySelector('.wallet');
+      if (w) w.outerHTML = wallet();
+    }
     swapKeepingScenes(sheet, (VIEWS[k] ?? vOverview)());
     sheet.scrollTop = scroll;
   } else {
