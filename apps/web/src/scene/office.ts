@@ -105,9 +105,9 @@ export function officeHotspots(
       label: 'Lagebericht',
       r: [w.x, w.y, Math.min(w.w, 1370 - w.x), Math.min(w.h, 520 - w.y)],
     },
-    { k: 'bank', label: 'Bank', r: [832, 678, 306, 224], desk: true },
+    { k: 'bank', label: 'Bank', r: [876, 678, 306, 224], desk: true },
     { k: 'board', label: 'Vorstand & Firmensitz', r: [572, 740, 256, 60], desk: true },
-    { k: 'news', label: 'Nachrichten', r: [578, 814, 310, 180], desk: true },
+    { k: 'news', label: 'Nachrichten', r: [550, 814, 310, 180], desk: true },
     { k: 'decision', label: 'Entscheidung', r: [1300, 760, 140, 200], desk: true },
   ];
 }
@@ -127,7 +127,7 @@ export const LAMP_HOTSPOT: [number, number, number, number] = [356, 600, 190, 19
 /** Little things to click that are not areas: the plant rustles, the coffee gets drunk. */
 export const PLANT_HOTSPOT: [number, number, number, number] = [1376, 420, 228, 236];
 /** The detective agency's business card on the desk while it is hired: opens the back room. */
-export const DETECTIVE_HOTSPOT: [number, number, number, number] = [1120, 736, 102, 96];
+export const DETECTIVE_HOTSPOT: [number, number, number, number] = [1162, 730, 102, 96];
 export const MUG_HOTSPOT: [number, number, number, number] = [1196, 796, 100, 124];
 
 /* ---------- drawing state ---------- */
@@ -1296,8 +1296,12 @@ function desk(hq: HqLevel): void {
   c.setLineDash([]);
 }
 /** The laptop on the desk: the bank app with cash and loan on its screen, the keyboard on its base. */
+/** The laptop stands clear of the newspaper on its left. */
+const LAPTOP_X = 44;
 function terminal(d: OfficeData): void {
   const c = ctx!;
+  c.save();
+  c.translate(LAPTOP_X, 0);
   // base in aluminium, seen from above: the lid stands on its back edge
   shape(
     poly([
@@ -1331,6 +1335,7 @@ function terminal(d: OfficeData): void {
   text('KREDIT', 886, 788, `500 11px ${MONO}`, '#8fa3b0');
   text(money(d.loan), 1084, 788, `600 17px ${MONO}`, d.loan > 0 ? '#f2b53a' : '#9fd4a8', 'right');
   if (!RMO && Math.sin(T * 4) > 0) shape(rr(886, 798, 9, 12, 1), '#9fd4a8', 0);
+  c.restore();
 }
 function lamp(q: number): void {
   const c = ctx!,
@@ -1380,15 +1385,14 @@ function wrap(s: string, width: number, font: string, max: number): string[] {
 function newspaper(d: OfficeData): void {
   const c = ctx!;
   c.save();
-  c.translate(732, 902);
+  c.translate(704, 902);
   c.rotate(-0.07);
   shape(rr(-150, -82, 300, 176, 3), '#f4efe0', 3, 5);
   text('ENERGIE-KURIER', 0, -60, `700 20px ${DISPLAY}`, INK, 'center');
   line(-136, -44, 136, -44, INK, 2);
   line(-136, -40, 136, -40, INK, 1);
   const font = '700 17px Georgia, serif';
-  // the laptop lies on the right edge of the paper
-  wrap(d.headline, 240, font, 2).forEach((l, i) => text(l, -136, -22 + i * 22, font));
+  wrap(d.headline, 272, font, 2).forEach((l, i) => text(l, -136, -22 + i * 22, font));
   shape(rr(46, 26, 90, 56, 2), '#d9e3ea', 2);
   turbine(92, 78, 44, 2, 1.2);
   c.fillStyle = 'rgba(42,32,22,.28)';
@@ -1475,7 +1479,7 @@ function businessCard(name: string): void {
   const c = ctx!,
     [kind = '', brand = name] = name.split(' ');
   c.save();
-  c.translate(1171, 790);
+  c.translate(1213, 784);
   c.rotate(-0.09);
   shape(rr(-46, -28, 92, 56, 3), '#fbf6e9', 2.5, 3);
   // the agency's emblem: an eye

@@ -341,7 +341,7 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       a "?" (`help`); bank as an account statement, market as a dark terminal, applicants as files; the report
       shows result, events and one line per rival, with the accounts folded; the start screen lies on a
       full-screen landscape; one gold button per screen; six text sizes and three radii (`--fs-*`, `--r-*`).
-- [x] Design round 2 (web only): notepad with the open tasks on the desk and one bubble above the phone; the map's
+- [x] Design round 2 (web only): notepad with the open tasks on the desk, only calling rivals speak in a bubble; the map's
       side panel lists the region's tasks and best surveyed free plots; a trophy per award; a final report with
       the player's turning points (`ui/final.ts`); each minigame is its own object (blueprint, trench plan,
       control room, switch desk, building site) with its rules in three steps (`gameHead`). The start screen shows a made-up busy region (`scene/showcase.ts`)

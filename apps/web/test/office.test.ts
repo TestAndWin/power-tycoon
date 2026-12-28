@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, playerView, type GameState, type Site } from '@power-tycoon/engine';
 import { S } from '../src/state.js';
 import { decisionCard, vAwards, vBoard } from '../src/ui/board.js';
-import { boardTalk, notepad } from '../src/ui/office.js';
+import { notepad, rivalCall } from '../src/ui/office.js';
 import { decisionResultText, newsTexts, reportEventText } from '../src/texts.js';
 
 function game(setup: (g: GameState, site: (id: string) => Site) => GameState | void): GameState {
@@ -14,30 +14,13 @@ function game(setup: (g: GameState, site: (id: string) => Site) => GameState | v
   return g;
 }
 
-describe('the board talks', () => {
-  it('the assistant speaks for a vacant department, a board member for its own', () => {
-    game((g, site) => {
-      Object.assign(site('nd1'), { owner: 0, type: 'wind', permit: 'approved' });
-      g.players[0]!.board = [{ dept: 'grid', grade: 'senior', since: 0 }];
-      Object.assign(site('nd2'), { owner: 0, type: 'wind', permit: 'approved', built: true });
-    });
-    const html = boardTalk(5);
-    expect(html).toContain('Frau Hansen');
-    expect(html).toContain('Die Genehmigung für <b>ND-02</b> ist da');
-    expect(html).toContain('Dr. Henrik Voss · Netz &amp; Technik');
-    expect(html).toContain('data-act="build"');
-  });
-
-  it('a ringing phone and a rival on the line come first', () => {
-    game((g) => {
-      g.players[0]!.decision = { key: 'grant', turn: 0 };
-    });
+describe('a rival calls', () => {
+  it('shows a bubble only while a rival is on the line', () => {
+    game(() => {});
+    expect(rivalCall()).toBe('');
     S.call = { pid: 2, kind: 'overtook' };
-    expect(boardTalk()).not.toContain('Dein Handy klingelt');
-    const html = boardTalk(2);
-    expect(html.indexOf('Inés Valcárcel')).toBeLessThan(html.indexOf('Dein Handy klingelt'));
-    expect(html).toContain('data-act="hangUp"');
-    expect(html).toContain('data-v="decision"');
+    expect(rivalCall()).toContain('Inés Valcárcel');
+    expect(rivalCall()).toContain('data-act="hangUp"');
   });
 });
 
@@ -61,6 +44,15 @@ describe('notepad', () => {
     g.turn++;
     S.view = playerView(g, 0);
     expect(notepad()).not.toContain('class="done"');
+  });
+});
+
+describe('notepad with a ringing phone', () => {
+  it('puts the waiting decision first', () => {
+    game((g) => {
+      g.players[0]!.decision = { key: 'grant', turn: 0 };
+    });
+    expect(notepad()).toMatch(/<\/h3><button data-act="tab" data-v="decision">/);
   });
 });
 

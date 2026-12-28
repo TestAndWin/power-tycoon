@@ -28,7 +28,7 @@ import { ICON } from './icons.js';
 import { vLobby } from './lobby.js';
 import { vMarket } from './market.js';
 import { vNews } from './news.js';
-import { boardTalk, mountOffice, notepad, officeScene, vOffice } from './office.js';
+import { rivalCall, mountOffice, notepad, officeScene, vOffice } from './office.js';
 import { vOverview } from './overview.js';
 import { vRivals } from './rivals.js';
 import { vSites } from './sites.js';
@@ -127,7 +127,7 @@ const VIEWS: Record<string, () => string> = {
 
 /** Phone: the first tab is the office with the board's speech bubbles, then the overview. */
 const vPhoneOffice = (): string =>
-  `<div class="stack" style="gap:14px"><div class="office-wrap">${officeScene()}</div>${boardTalk()}${notepad()}${vOverview()}</div>`;
+  `<div class="stack" style="gap:14px"><div class="office-wrap">${officeScene()}</div>${rivalCall()}${notepad()}${vOverview()}</div>`;
 
 let shownTab = '';
 let shownFolder: string | null = null;

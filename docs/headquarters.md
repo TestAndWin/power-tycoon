@@ -78,8 +78,9 @@ header, the board messages and the documents look the same as on desktop.
 - **Board members** with portrait (same style as the CEO portraits), name and department. They replace the
   "Handlungsbedarf" list: each open task is said by the responsible person
   ("Die Genehmigung für Nordsee 3 ist durch – soll ich den Bau starten?") with the button right in the
-  speech bubble. The open tasks stand on a **notepad** on the desk (`notepad()`: urgent ones first, what was done
-  in this quarter crossed out); only one bubble is shown, above the phone.
+  speech bubble. The open tasks stand on a **notepad** on the desk (`notepad()`: a waiting decision and
+  urgent ones first, what was done in this quarter crossed out). They replaced the board's speech bubbles; only a
+  calling rival still speaks in one (`rivalCall()`), above the phone.
 - **Rival CEOs** call on the phone: after a lobby trick against the player that was traced, after winning
   a cable duel, when they overtake the player in rank. Texts per persona (`AI_DEF`) in `texts.ts`; the
   engine only emits the events it emits today.
