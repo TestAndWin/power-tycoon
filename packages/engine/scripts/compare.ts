@@ -6,6 +6,8 @@ import { createGame, endQuarter, playerView, SmartOpponent, SMART_PARAMS, type S
 const variants: Record<string, SmartParams> = {
   plain: { ...SMART_PARAMS, foresight: false, lateGame: false, valueSurveys: false },
   noForesight: { ...SMART_PARAMS, foresight: false },
+  noGrowth: { ...SMART_PARAMS, growth: 0 },
+  bigBuffer: { ...SMART_PARAMS, bufferQuarters: 1.5, minBuffer: 2e6 },
   noRepayIdle: { ...SMART_PARAMS, repayIdle: false },
   noSell: { ...SMART_PARAMS, sellStuck: false },
   noContracts: { ...SMART_PARAMS, contracts: false },

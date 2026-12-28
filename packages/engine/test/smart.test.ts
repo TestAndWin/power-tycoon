@@ -234,4 +234,19 @@ describe('SmartOpponent', () => {
     g.turn = 39;
     expect(await repowers()).toEqual([]);
   });
+
+  it('growth and a small cash buffer pay off in the first half of the game', async () => {
+    const slow: SmartParams = { ...SMART_PARAMS, growth: 0, bufferQuarters: 1.5, minBuffer: 2e6 };
+    const worthAt = async (params: SmartParams) => {
+      let sum = 0;
+      for (let seed = 300; seed < 312; seed++) {
+        let g = newGame(seed, true);
+        const opp = [1, 2, 3].map(() => new SmartOpponent(params));
+        while (g.turn < 20) g = (await endQuarter(g, opp)).state;
+        sum += g.players.slice(1).reduce((s, p) => s + (p.out ? 0 : p.hist.at(-1)!), 0);
+      }
+      return sum;
+    };
+    expect(await worthAt(SMART_PARAMS)).toBeGreaterThan(await worthAt(slow));
+  }, 30_000);
 });

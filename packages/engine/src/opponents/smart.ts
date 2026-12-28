@@ -18,6 +18,7 @@ import {
   EXEC_EFFECTS,
   EXEC_GRADE_KEYS,
   EXEC_GRADES,
+  GAME_YEARS,
   historicFor,
   HQ_LEVELS,
   HOURS,
@@ -80,10 +81,18 @@ export interface SmartParams {
   surveysPerTurn: number;
   /** Share of the credit limit the rival is willing to use. */
   debtRatio: number;
-  /** Cash kept for running costs, as a multiple of one quarter's costs (min. 2 M€). */
+  /** Cash kept for running costs, as a multiple of one quarter's costs (at least `minBuffer`). */
   bufferQuarters: number;
+  /** Minimum cash reserve (€). */
+  minBuffer: number;
   /** Minimum expected net gain of a new project relative to its investment. */
   minRoi: number;
+  /**
+   * Early money compounds: while the company is small, a euro earned soon pays for the next plant. New projects
+   * are valued with this discount per quarter at the start of a ten-year game (less in a shorter one); it fades
+   * out over the first `GROWTH_PHASE` of the game. Too high a rate makes the rival reject good projects.
+   */
+  growth: number;
   /** Accept PPA contracts that are covered by own generation. */
   contracts: boolean;
   /** Reserve grid capacity for own projects that will need it soon. */
@@ -148,8 +157,10 @@ export const SMART_PARAMS: SmartParams = {
   leasesPerTurn: 2,
   surveysPerTurn: 3,
   debtRatio: 1,
-  bufferQuarters: 1.5,
+  bufferQuarters: 0.3,
+  minBuffer: 0.5e6,
   minRoi: 0.05,
+  growth: 0.045,
   contracts: true,
   reservations: true,
   trickRate: 0.5,
@@ -182,6 +193,8 @@ const PRICE_MEMORY = 8;
 const GRUDGE_QUARTERS = 8;
 /** Quarters an attack on the rival makes it hire detectives. */
 const ALERT_QUARTERS = 4;
+/** Share of the game in which early revenue is worth more (see `growth`). */
+const GROWTH_PHASE = 0.8;
 /** Quarters over which board members and headquarters are valued (and their fees spread). */
 const BOARD_HORIZON = 12;
 
@@ -482,10 +495,17 @@ class Planner {
 
   /**
    * Expected change of net worth until the end of the game if the project is pursued from its
-   * current stage; costs of earlier stages are sunk.
+   * current stage; costs of earlier stages are sunk. `discount`: see `growthRate`.
    */
-  private projectValue(x: SiteView, t: PlantType, size: PlantSize, stage: Stage): number {
-    return this.p.foresight ? this.forecastValue(x, t, stage, size) : this.simpleValue(x, t, stage, size);
+  private projectValue(x: SiteView, t: PlantType, size: PlantSize, stage: Stage, discount = 0): number {
+    return this.p.foresight ? this.forecastValue(x, t, stage, size, discount) : this.simpleValue(x, t, stage, size);
+  }
+
+  /** Discount per quarter for new projects, see `SmartParams.growth`. */
+  private growthRate(): number {
+    const years = this.v.endYear - this.v.startYear;
+    const phase = years * 4 * GROWTH_PHASE;
+    return this.p.growth * (years / GAME_YEARS) * Math.max(0, 1 - this.v.turn / phase);
   }
 
   private simpleValue(x: SiteView, t: PlantType, stage: Stage, size: PlantSize): number {
@@ -532,7 +552,8 @@ class Planner {
    * quarter from the forecast, idle costs before production, and only what is finished counts
    * at the end of the game.
    */
-  private forecastValue(x: SiteView, t: PlantType, stage: Stage, size: PlantSize): number {
+  private forecastValue(x: SiteView, t: PlantType, stage: Stage, size: PlantSize, discount: number): number {
+    const later = (k: number): number => Math.pow(1 - discount, k);
     const P = plantDef(t, size);
     const c = costsFor(this.v, size)[t];
     const left = this.left;
@@ -564,22 +585,24 @@ class Planner {
     let rev = 0;
     for (let k = 0; k < left; k++) {
       const w = Math.min(1, Math.max(0, k + 1 - tc));
-      if (w > 0) rev += w * (this.revenueAt(x, t, size, k, 1) * 0.97 - running); // ~3 % fault losses
+      if (w > 0) rev += later(k) * w * (this.revenueAt(x, t, size, k, 1) * 0.97 - running); // ~3 % fault losses
     }
     const waiting = Math.min(left, tc);
     const idle = x.lease * 0.02 * waiting + (built ? P.opex * Math.max(0, waiting - tb) : 0);
-    const capex = spent + (built ? build : 0) + (connected ? P.grid / this.mg.cable : 0);
-    const end = siteValue({
-      lease: x.lease,
-      type: t,
-      permitPaid: P.permit,
-      gridPaid: P.grid,
-      permit: 'approved',
-      built,
-      invested: built ? invested : 0,
-      age: ops,
-      grid: connected,
-    });
+    const capex = spent + (built ? build * later(tb) : 0) + (connected ? (P.grid / this.mg.cable) * later(tc) : 0);
+    const end =
+      later(left) *
+      siteValue({
+        lease: x.lease,
+        type: t,
+        permitPaid: P.permit,
+        gridPaid: P.grid,
+        permit: 'approved',
+        built,
+        invested: built ? invested : 0,
+        age: ops,
+        grid: connected,
+      });
     const interest = capex * this.marginalRate(capex) * Math.min(left, 12) * 0.5;
     const noise = 1 + this.noiseOf(x.id, t) * this.p.noise;
     return rev * noise + end - this.bookNow(x) - capex - idle - interest;
@@ -621,6 +644,7 @@ class Planner {
     let best: { t: PlantType; size: PlantSize; value: number; capex: number } | null = null;
     const pref = this.ctx.profile.pref.includes(x.r) ? 1.05 : 1;
     const room = this.freeRoom();
+    const discount = this.growthRate();
     for (const t of plantTypesFor(x)) {
       // the size by return per invested euro (a large plant always promises more in total); a large one only
       // if it is clearly better and can be financed now: an approved plant waiting for money earns nothing
@@ -632,7 +656,7 @@ class Planner {
         const capex = costsFor(this.v, size)[t].build + P.grid + P.permit + (stage === 'new' ? x.lease : 0);
         // cheap checks before the valuation
         if (size === 'large' && (!pick || capex > room)) continue;
-        const value = this.projectValue(x, t, size, stage);
+        const value = this.projectValue(x, t, size, stage, discount);
         if (size === 'large' && value / capex < (pick!.value / pick!.capex) * 1.1) continue;
         if (!pick || value / capex > pick.value / pick.capex) pick = { size, value, capex };
       }
@@ -653,7 +677,7 @@ class Planner {
   }
 
   private buffer(): number {
-    return Math.max(2e6, this.runningCostsPerQuarter() * this.p.bufferQuarters);
+    return Math.max(this.p.minBuffer, this.runningCostsPerQuarter() * this.p.bufferQuarters);
   }
 
   /** Makes sure `need` can be paid while keeping `buffer`; borrows if allowed. */

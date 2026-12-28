@@ -338,7 +338,7 @@ export const AUTO_MINIGAME: AutoMinigameDef = {
 };
 /** Rivals play the minigames like a practised player (a good human reaches 1.15 and never fails). */
 export const AUTO_MINIGAME_HARD: AutoMinigameDef = {
-  layout: [1.0, 1.15],
+  layout: [1.1, 1.15],
   rotor: 0.95,
   cable: 0.95,
   cableDuel: 0.7,

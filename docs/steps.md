@@ -346,6 +346,19 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       the player's turning points (`ui/final.ts`); each minigame is its own object (blueprint, trench plan,
       control room, switch desk, building site) with its rules in three steps (`gameHead`).
 
+- [x] Play-test (10 years, human far ahead: 632 M€ vs. 294–331 M€): stronger rivals under the same rules, no
+      extra money and no more lobby tricks. The human had about five plants after three years, a rival two:
+      (1) a project was valued by its total gain until the end, so slow projects tied up the scarce early money.
+      New projects are now valued with a discount per quarter that fades out during the game
+      (`SMART_PARAMS.growth`, 4.5 % at the start of a ten-year game, half of it in a five-year game);
+      (2) the cash buffer is 0.3 quarters of costs, at least 0.5 M€ (was 1.5 and 2 M€); (3) rivals play layout and
+      storage at 1.10–1.15 (was 1.00–1.15), like the human. The skilled bot with the old strategy in seat 0,
+      old → new rivals: 10 years 50 % → 11–12 % wins, average rival 390 → 508 M€, best rival 460 → 583–593 M€
+      (180 games before, 2 × 150 after, other seeds; ± 12–16 M€); 5 years 46 % → 24 % wins, rivals 78 → 85 M€
+      (300 games each). No rival went bankrupt. Small samples mislead here: with 25 games the ten-year average
+      moves by ±25 M€ and more. A level "Experte" (rivals with more starting capital) was discussed and waits
+      for the next play-test
+
 ## Step 2 – LLM rivals (separate planning later)
 
 - [ ] `LlmOpponent` implementing `OpponentStrategy`, Claude API with tool use (legal actions as tools)

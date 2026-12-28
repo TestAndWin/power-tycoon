@@ -219,7 +219,7 @@ Rules:
 - With `autoMinigames: true` (and always for rivals) the engine resolves challenges itself with the
   legacy probabilities (layout and storage `rand(.9, 1.08)`, wind assembly 80 %, grid 85 %, frequency 62 %); the view shows
   these odds to such a player (`PlayerView.autoOdds`), so the web app can put them next to the buttons.
-  Rivals play like a practised human (`AUTO_MINIGAME_HARD`: layout and storage `rand(1, 1.15)`, assembly and
+  Rivals play like a practised human (`AUTO_MINIGAME_HARD`: layout and storage `rand(1.1, 1.15)`, assembly and
   grid 95 %, frequency 90 %). A human who wins every minigame earns about 16 % more per plant, which
   compounds to roughly +50 % net worth over the game.
 - Minigame results are **trusted** from the client (clamped only). Acceptable, because a player can only
