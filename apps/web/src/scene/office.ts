@@ -1189,24 +1189,10 @@ function shelf(d: OfficeData): void {
       '#5d3a20',
       2,
     );
-  // the latest five trophies; annual cups are the big ones with handles
+  // nothing but the latest five trophies (decoration here looks like an award); annual cups are the big ones with handles
   d.trophies
     .slice(-5)
     .forEach((t, i) => cup(684 + i * 44, 410, t.cup ? 1.15 : 0.85, t.gold ? '#e2b13c' : '#c9cdd3', t.cup));
-  if (d.hq === 0)
-    shape(
-      () => {
-        c.beginPath();
-        c.arc(905, 410, 22, Math.PI, 0);
-        c.closePath();
-      },
-      '#f2b53a',
-      3,
-    );
-  else {
-    line(908, 410, 908, 360, INK, 4);
-    turbine(908, 410, 56, 9, 1.4);
-  }
   d.rivals.forEach((r, i) => {
     const { cx, cy, r: frame } = rivalPortrait(i);
     shape(circ(cx, cy, frame), '#c98a17', 3, 4);
