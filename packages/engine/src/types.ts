@@ -56,6 +56,10 @@ export interface Site {
   alt: { type: PlantType; left: number; size: PlantSize } | null;
   /** Plant size. */
   size: PlantSize;
+  /** Feed-in limit in MW of a plant connected to a grid without room for all of it; missing: no limit. */
+  gridMw?: number;
+  /** Switched off by its owner: disconnected, but the connection is paid for and can be used again. */
+  off?: boolean;
   /** Quarters the plant is still offline (repowering, or a storage lent to the grid operator). */
   offline: number;
   /** Change of the rejection chance of the running permit application (decision cards). */
@@ -227,7 +231,9 @@ export type Action =
   | { type: 'applyPermit'; siteId: string; plantType: PlantType; size?: PlantSize }
   | { type: 'changePlantType'; siteId: string }
   | { type: 'build'; siteId: string }
+  /** Also (free of charge) switches a plant on again and raises a feed-in limit when capacity is free. */
   | { type: 'connectGrid'; siteId: string }
+  | { type: 'switchOff'; siteId: string }
   | { type: 'repower'; siteId: string }
   | { type: 'repairSelf'; siteId: string }
   | { type: 'repairService'; siteId: string }
@@ -312,7 +318,11 @@ export type GameEvent =
   | { type: 'layoutRated'; playerId: PlayerId; siteId: string; eff: number }
   | { type: 'assemblyFailed'; playerId: PlayerId; siteId: string }
   | { type: 'plantBuilt'; playerId: PlayerId; siteId: string; plantType: PlantType }
+  /** `mw`: what the plant may feed in; less than the plant's capacity if the grid had no more room. */
   | { type: 'gridConnected'; playerId: PlayerId; siteId: string; mw: number; cost: number }
+  /** Grid capacity became free: the feed-in limit of a plant rose to `mw` (`full`: no limit any more). */
+  | { type: 'feedInRaised'; playerId: PlayerId; siteId: string; mw: number; full: boolean }
+  | { type: 'plantSwitched'; playerId: PlayerId; siteId: string; on: boolean; mw: number }
   | { type: 'gridConnectFailed'; playerId: PlayerId; siteId: string; cost: number }
   | {
       type: 'gridDuel';
@@ -513,6 +523,10 @@ export interface SiteView {
   /** Plant size and capacity of the planned or built plant (0 without type). */
   size: PlantSize;
   mw: number;
+  /** Feed-in limit in MW while the grid has no room for the whole plant (see `Site.gridMw`). */
+  gridMw?: number;
+  /** Switched off by its owner to free grid capacity. */
+  off?: boolean;
   /** Quarters the plant is offline for repowering. */
   offline: number;
   /** Quarters the site is still protected from lawsuits (0 = none). */

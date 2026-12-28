@@ -29,6 +29,7 @@ export const ActionSchema = Type.Union([
   site('changePlantType'),
   site('build'),
   site('connectGrid'),
+  site('switchOff'),
   site('repower'),
   site('repairSelf'),
   site('repairService'),

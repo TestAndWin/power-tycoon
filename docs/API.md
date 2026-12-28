@@ -58,6 +58,7 @@ Action types (TypeScript union exported by the engine):
 | `repower` | `siteId` | new: upgrade a running standard plant to large |
 | `repairSelf` | `siteId` | `A.fixSelf` (returns challenge) |
 | `repairService` | `siteId` | `A.fixPro` |
+| `switchOff` | `siteId` | new: takes an own plant off the grid; `connectGrid` switches it on again free of charge |
 | `sellSite` | `siteId` | `A.sellSite` |
 | `reserveGrid` | `region` | `A.reserve` |
 | `acceptContract` | `offerId` | `A.accept` |

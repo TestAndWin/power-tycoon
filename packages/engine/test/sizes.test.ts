@@ -46,13 +46,6 @@ describe('plant sizes', () => {
     }
     expect(site(g, 'nd0').grid).toBe(true);
   });
-  it('the grid must have room for the large plant', () => {
-    const g = newGame();
-    const x = setupSite(g, 'nd0', 0, 'built', 'wind');
-    x.size = 'large';
-    g.grid.nd = plantDef('wind', 'large').mw - 1;
-    fails(g, { type: 'connectGrid', siteId: 'nd0' }, 'noGridCapacity');
-  });
 });
 
 describe('repowering', () => {

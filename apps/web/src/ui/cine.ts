@@ -10,7 +10,7 @@ import { along, cablePath, drawCable, drawPulse } from '../scene/flow.js';
 import type { Frame, Plot } from '../scene/frame.js';
 import { SND } from '../sound.js';
 import { isPhone, RMO } from '../state.js';
-import { PLANT_NAME, REGION_TEXT, siteName } from '../texts.js';
+import { feedText, PLANT_NAME, REGION_TEXT, siteName } from '../texts.js';
 import { crest, portrait } from './companies.js';
 import { byRank } from './rivals.js';
 
@@ -204,7 +204,7 @@ export function playConnect(x: SiteView): Promise<void> {
           el,
           null,
           'Am Netz!',
-          `${PLANT_NAME[x.type!]} · ${x.mw} MW${est && !store ? ' · erwartet <b>' + mwh(est) + '</b> je Quartal' : ''}`,
+          `${PLANT_NAME[x.type!]} · ${feedText(x)}${est && !store ? ' · erwartet <b>' + mwh(est) + '</b> je Quartal' : ''}`,
         );
       });
     },

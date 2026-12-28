@@ -31,6 +31,7 @@ import {
   LAWSUIT_PEACE,
   MIN_CREDIT,
   PLANTS,
+  PRICE_SEASON,
   REGIONS,
   REPOWER_FACTOR,
   SEASON,
@@ -47,6 +48,7 @@ import type {
   DetectiveLevel,
   ExecGrade,
   Executive,
+  GameEvent,
   GameState,
   Player,
   PlantSize,
@@ -75,8 +77,11 @@ export const serviceCost = (t: PlantType, size: PlantSize): number =>
 export const siteDef = (x: { type: PlantType | null; size: PlantSize }): PlantDef => plantDef(x.type!, x.size);
 /** Capacity of the (planned) plant on a site in MW (0 without type). */
 export const siteMw = (x: { type: PlantType | null; size: PlantSize }): number => (x.type ? siteDef(x).mw : 0);
-/** Extra capacity of a repowered plant (MW). */
-export const repowerMw = (t: PlantType): number => plantDef(t, 'large').mw - PLANTS[t].mw;
+/** What a plant may feed in (MW): its capacity, or less with a feed-in limit (`Site.gridMw`). */
+export const feedMw = (x: Pick<Site, 'type' | 'size' | 'gridMw'>): number => Math.min(siteMw(x), x.gridMw ?? Infinity);
+/** Grid capacity (MW) that repowering the plant on `x` to large needs on top of what it uses. */
+export const repowerNeed = (x: Pick<Site, 'type' | 'size' | 'gridMw'>): number =>
+  plantDef(x.type!, 'large').mw - feedMw(x);
 /** The grid part of a repowering price: the bigger connection of the large plant. */
 export const repowerGridCost = (t: PlantType): number => plantDef(t, 'large').grid - PLANTS[t].grid;
 /** Price of repowering a standard plant to large: extra build costs with a surcharge, plus the bigger grid connection. */
@@ -151,8 +156,8 @@ export const isLastQuarter = (g: Pick<GameState, 'year' | 'q' | 'endYear'>): boo
 export const producing = (x: Pick<Site, 'owner' | 'built' | 'grid' | 'fault' | 'offline'>): boolean =>
   operating(x) && !x.fault && x.offline <= 0;
 /** A plant (or approved project) that will need a grid connection: built or approved, not connected. */
-export const waitingForGrid = (x: Pick<Site, 'type' | 'grid' | 'built' | 'permit'>): boolean =>
-  !!x.type && !x.grid && (x.built || x.permit === 'approved');
+export const waitingForGrid = (x: Pick<Site, 'type' | 'grid' | 'built' | 'permit' | 'off'>): boolean =>
+  !!x.type && !x.grid && !x.off && (x.built || x.permit === 'approved');
 export const isStore = (t: PlantType): boolean => PLANTS[t].cls === 'store';
 
 /** Plant types allowed on a site: the region's types, hydro and pump only with a (known) slope. */
@@ -172,15 +177,15 @@ export function capFactor(x: Pick<Site, 'type' | 'wind' | 'sun'>): number {
  * their midday peak. Works on sites and site views.
  */
 export function solarLoad(
-  sites: readonly Pick<Site, 'r' | 'type' | 'size' | 'owner' | 'built' | 'grid'>[],
+  sites: readonly Pick<Site, 'r' | 'type' | 'size' | 'owner' | 'built' | 'grid' | 'gridMw'>[],
   r: RegionKey,
 ): number {
   let solar = 0;
   let store = 0;
   for (const x of sites) {
     if (x.r !== r || !x.type || !operating(x)) continue;
-    if (x.type === 'solar') solar += siteMw(x);
-    else if (isStore(x.type)) store += siteMw(x);
+    if (x.type === 'solar') solar += feedMw(x);
+    else if (isStore(x.type)) store += feedMw(x);
   }
   return Math.max(0, solar - SOLAR_STORE_RELIEF * store);
 }
@@ -197,15 +202,15 @@ export function genEstimate(g: GameState, x: Site, q?: number): number {
   const cls = PLANTS[x.type].cls as 'wind' | 'solar' | 'hydro';
   const fx = g.fx ? g.fx[cls] : 1;
   return (
-    siteMw(x) * HOURS * capFactor(x) * SEASON[cls][q ?? g.q]! * x.eff * (x.curtail > 0 ? 0.5 : 1) * (q == null ? fx : 1)
+    feedMw(x) * HOURS * capFactor(x) * SEASON[cls][q ?? g.q]! * x.eff * (x.curtail > 0 ? 0.5 : 1) * (q == null ? fx : 1)
   );
 }
 
 /** MWh a storage plant can shift per quarter. */
-export function storeCapacity(x: Pick<Site, 'type' | 'eff' | 'size'>): number {
+export function storeCapacity(x: Pick<Site, 'type' | 'eff' | 'size' | 'gridMw'>): number {
   if (!x.type) return 0;
   const P = siteDef(x);
-  return (P.mwh ?? 0) * (P.cycles ?? 0) * (P.eta ?? 0) * x.eff;
+  return (P.mwh ?? 0) * (P.cycles ?? 0) * (P.eta ?? 0) * x.eff * (feedMw(x) / P.mw);
 }
 
 export interface StoreIncome {
@@ -244,7 +249,7 @@ export function storeIncome(g: GameState, gen: ReadonlyMap<string, number>, stor
 export function usedGrid(g: GameState, r: RegionKey, pid?: PlayerId): number {
   return g.sites
     .filter((x) => x.r === r && x.grid && x.type && (pid == null || x.owner === pid))
-    .reduce((s, x) => s + siteMw(x), 0);
+    .reduce((s, x) => s + feedMw(x), 0);
 }
 export const reserved = (g: GameState, r: RegionKey, exceptPid?: PlayerId): number =>
   g.res.filter((o) => o.r === r && o.pid !== exceptPid).reduce((s, o) => s + o.mw, 0);
@@ -269,6 +274,65 @@ export function duelRivals(g: GameState, pid: PlayerId, x: Site): PlayerId[] {
   return [...new Set(waiting.map((y) => y.owner))].sort((a, b) => a - b);
 }
 
+/**
+ * Plants with a feed-in limit get grid capacity that became free (nobody's reservation), the longest
+ * connected first. They paid for the whole connection, so this costs nothing.
+ */
+export function raiseFeedIn(g: GameState, out: GameEvent[]): void {
+  const limited = g.sites.filter((x) => x.grid && x.gridMw !== undefined).sort((a, b) => b.age - a.age);
+  for (const x of limited) raiseLimit(x, unreservedGrid(g, x.r), out);
+}
+/** Raises the feed-in limit of `x` by up to `free` MW. Returns the MW added. */
+export function raiseLimit(x: Site, free: number, out: GameEvent[]): number {
+  const more = Math.min(siteMw(x) - feedMw(x), free);
+  if (more <= 0) return 0;
+  const mw = feedMw(x) + more;
+  const full = mw >= siteMw(x);
+  if (full) delete x.gridMw;
+  else x.gridMw = mw;
+  out.push({ type: 'feedInRaised', playerId: x.owner as PlayerId, siteId: x.id, mw, full });
+  return more;
+}
+/** Connects the plant on `x` with whatever of its capacity fits into the grid. Returns the MW it may feed in. */
+export function plugIn(g: GameState, x: Site): number {
+  const pid = x.owner as PlayerId;
+  const mw = Math.min(siteMw(x), freeGrid(g, x.r, pid));
+  x.grid = true;
+  delete x.off;
+  if (mw < siteMw(x)) x.gridMw = mw;
+  consumeReserve(g, x.r, pid, mw);
+  return mw;
+}
+
+/**
+ * Expected yearly return on the investment (lease, permit, building, grid connection) of a standard plant of
+ * type `t` on a free plot with known yield, at the average price `price`; `solarMw` is the solar load of the
+ * region. Storage does not depend on the plot: 0.
+ */
+export function plotReturn(
+  x: Pick<Site, 'wind' | 'sun' | 'lease'>,
+  t: PlantType,
+  build: number,
+  price: number,
+  solarMw: number,
+): number {
+  if (isStore(t)) return 0;
+  const P = PLANTS[t];
+  const cls = P.cls as 'wind' | 'solar' | 'hydro';
+  const load = solarMw + (cls === 'solar' ? P.mw : 0);
+  let year = -4 * (P.opex + x.lease * 0.02);
+  for (let q = 0; q < 4; q++)
+    year +=
+      P.mw *
+      HOURS *
+      capFactor({ ...x, type: t }) *
+      SEASON[cls][q]! *
+      price *
+      PRICE_SEASON[q]! *
+      captureRate(cls, q, load);
+  return year / (x.lease + P.permit + build + P.grid);
+}
+
 export function consumeReserve(g: GameState, r: RegionKey, pid: PlayerId, mw: number): void {
   for (const o of g.res) {
     if (o.r === r && o.pid === pid && mw > 0) {
@@ -284,7 +348,7 @@ export type ValuedSite = Pick<
   Site,
   'lease' | 'type' | 'permit' | 'built' | 'invested' | 'permitPaid' | 'gridPaid' | 'age' | 'grid'
 > &
-  Partial<Pick<Site, 'fail'>>;
+  Partial<Pick<Site, 'fail' | 'off'>>;
 
 /** Book value of a plant as a share of its build costs after `age` operating quarters. */
 export const plantBook = (age: number): number => Math.max(PLANT_BOOK_MIN, PLANT_BOOK - PLANT_DEPRECIATION * age);
@@ -297,7 +361,7 @@ export function siteValue(x: ValuedSite): number {
   let v = x.lease * 0.6;
   if (x.type && (x.permit === 'approved' || x.built)) v += x.permitPaid;
   if (x.built || x.fail) v += x.invested * plantBook(x.age);
-  if (x.grid && x.type) v += x.gridPaid * 0.8;
+  if ((x.grid || x.off) && x.type) v += x.gridPaid * 0.8;
   return v;
 }
 export const sellValue = (x: ValuedSite): number => Math.round(siteValue(x) * 0.85);
@@ -345,7 +409,7 @@ export function rankOf(g: GameState, p: Player): number {
   );
 }
 export const mwOf = (g: GameState, pid: PlayerId): number =>
-  g.sites.filter((x) => x.owner === pid && operating(x)).reduce((s, x) => s + siteMw(x), 0);
+  g.sites.filter((x) => x.owner === pid && operating(x)).reduce((s, x) => s + feedMw(x), 0);
 
 export function resetSite(x: Site): void {
   Object.assign(x, {
@@ -366,6 +430,8 @@ export function resetSite(x: Site): void {
     killed: false,
     alt: null,
     size: 'std',
+    gridMw: undefined,
+    off: undefined,
     offline: 0,
     rejectMod: 0,
     suedTurn: undefined,
@@ -378,7 +444,7 @@ export const spreadFor = (turn: number, renewableMw: number, add: number): numbe
   35 + 70 * Math.min(1, (800 + turn * 25 + renewableMw) / 3000) + add;
 
 export function updateSpread(g: GameState): void {
-  const mw = g.sites.filter((x) => operating(x) && x.type && !isStore(x.type)).reduce((s, x) => s + siteMw(x), 0);
+  const mw = g.sites.filter((x) => operating(x) && x.type && !isStore(x.type)).reduce((s, x) => s + feedMw(x), 0);
   g.spread = Math.round(spreadFor(g.turn, mw, g.spreadAdd + (g.fx ? g.fx.spread || 0 : 0)));
 }
 

@@ -17,6 +17,7 @@ import { RMO, S, UI } from '../state.js';
 import {
   GAME_LENGTH_TEXT,
   PLANT_NAME,
+  partialText,
   REGION_TEXT,
   reportEventText,
   reportLineText,
@@ -165,9 +166,10 @@ export function showBuilt(x: SiteView): void {
   if (!x.type) return;
   const free = v.grid[x.r].free,
     connect = { type: 'connectGrid', siteId: x.id } as const,
+    part = free > 0 && free < x.mw,
     duel = !!x.own?.duelRisk,
     price = optionFor(connect)?.cost ?? 0;
   openModal(
-    `<h2>${PLANT_NAME[x.type]} steht</h2><p style="margin:0">Jetzt fehlt nur noch der Netzanschluss (${x.mw} MW, frei in ${REGION_TEXT[x.r].name}: ${free} MW).${duel ? ' ' + DUEL_HINT : ''}</p><div class="foot"><button class="btn" data-act="closeModal">Später</button><button class="btn primary" data-act="connectNow" data-v="${x.id}" ${disabledUnless(connect)}>Anschließen · ${money(price, true)}</button></div>`,
+    `<h2>${PLANT_NAME[x.type]} steht</h2><p style="margin:0">Jetzt fehlt nur noch der Netzanschluss (${x.mw} MW, frei in ${REGION_TEXT[x.r].name}: ${free} MW).${free <= 0 ? ' Gerade ist kein Netz frei. Du kannst dafür eine andere deiner Anlagen abschalten.' : part ? ' ' + partialText(x.mw, free) : ''}${duel ? ' ' + DUEL_HINT : ''}</p><div class="foot"><button class="btn" data-act="closeModal">Später</button><button class="btn primary" data-act="connectNow" data-v="${x.id}" ${disabledUnless(connect)}>Anschließen · ${money(price, true)}</button></div>`,
   );
 }

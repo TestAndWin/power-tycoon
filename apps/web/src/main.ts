@@ -98,6 +98,17 @@ function react(events: GameEvent[]): void {
         } else void playConnect(x);
         break;
       }
+      case 'plantSwitched':
+      case 'feedInRaised': {
+        const name = siteName(v.sites.find((s) => s.id === e.siteId)!);
+        SND.zap();
+        toast(
+          e.type === 'plantSwitched' && !e.on
+            ? `${name} ist abgeschaltet: ${e.mw} MW Netz sind frei.`
+            : `${name} speist jetzt mit ${e.mw} MW ein.`,
+        );
+        break;
+      }
       case 'gridConnectFailed':
         toast('Anschluss gescheitert.');
         break;
@@ -418,6 +429,7 @@ const A: Record<string, (v: string, el: HTMLElement) => void> = {
   retype: (v) => void run({ type: 'changePlantType', siteId: v }),
   build: (v) => void run({ type: 'build', siteId: v }),
   connect: (v) => void run({ type: 'connectGrid', siteId: v }),
+  switchOff: (v) => void run({ type: 'switchOff', siteId: v }),
   connectNow: (v) => {
     closeModal();
     void run({ type: 'connectGrid', siteId: v });

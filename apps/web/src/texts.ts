@@ -224,9 +224,11 @@ export type SiteStatusCode =
   | 'assemblyFailed'
   | 'ready'
   | 'noGrid'
+  | 'off'
   | 'fault'
   | 'curtailed'
   | 'repowering'
+  | 'limited'
   | 'operating';
 
 export function siteStatusText(code: SiteStatusCode, x: SiteView): string {
@@ -252,6 +254,10 @@ export function siteStatusText(code: SiteStatusCode, x: SiteView): string {
     case 'repowering':
       // repowering, or a storage lent to the grid operator (heat wave)
       return 'Außer Betrieb · ' + x.offline + ' Q';
+    case 'off':
+      return 'Abgeschaltet';
+    case 'limited':
+      return 'Gedrosselt';
     case 'operating':
       return 'In Betrieb';
   }
@@ -269,6 +275,14 @@ export const TODO_TEXT: Partial<Record<SiteStatusCode, string>> = {
 
 export const siteName = (x: Pick<SiteView, 'r' | 'i'>): string =>
   REGIONS[x.r].code + '-' + String(x.i + 1).padStart(2, '0');
+
+/** What the plant may feed in: "50 MW", or "25 von 50 MW" while the grid has no room for all of it. */
+export const feedText = (x: Pick<SiteView, 'mw' | 'gridMw'>): string =>
+  x.gridMw === undefined ? `${x.mw} MW` : `${x.gridMw} von ${x.mw} MW`;
+
+/** Consequence of connecting a plant of `mw` with only `free` MW left. */
+export const partialText = (mw: number, free: number): string =>
+  `Es sind nur ${free} von ${mw} MW frei: Die Anlage liefert ${Math.round((free / mw) * 100)} % ihres Ertrags. Wird Netz frei, steigt die Einspeisung von selbst.`;
 
 export function siteQuality(x: SiteView): string {
   const p: string[] = [];
@@ -413,6 +427,15 @@ export function newsTexts(view: PlayerView, e: GameEvent): { kind: NewsKind; tex
       return [{ kind: 'info', text: `${PLANT_NAME[e.plantType]} auf ${sn(c, e.siteId)} fertig gebaut.` }];
     case 'gridConnected':
       return [{ kind: 'info', text: `${sn(c, e.siteId)} speist ins Netz ein.` }];
+    case 'plantSwitched':
+      return [
+        {
+          kind: 'info',
+          text: e.on
+            ? `${sn(c, e.siteId)} ist wieder am Netz (${e.mw} MW).`
+            : `Du schaltest ${sn(c, e.siteId)} ab. ${e.mw} MW Netz werden frei.`,
+        },
+      ];
     case 'siteSold':
       return [{ kind: 'info', text: `Du verkaufst ${sn(c, e.siteId)} für ${money(e.amount)}.` }];
     case 'contractAccepted':
@@ -539,6 +562,11 @@ export function reportEventText(view: PlayerView, e: GameEvent): { kind: TextKin
         : { kind: 'bad', text: `Technische Störung an ${sn(c, e.siteId)}. Das Kraftwerk ist vom Netz.` };
     case 'faultCleared':
       return { kind: 'good', text: `Die Störung an ${sn(c, e.siteId)} hat sich von selbst erledigt.` };
+    case 'feedInRaised':
+      return {
+        kind: 'good',
+        text: `Netz wird frei: ${sn(c, e.siteId)} speist jetzt ${e.full ? `mit vollen ${e.mw} MW` : `bis zu ${e.mw} MW`} ein.`,
+      };
     case 'contractExpired':
       return { kind: 'info', text: `Liefervertrag mit ${e.buyer} ist ausgelaufen.` };
     case 'loanTaken':

@@ -2,7 +2,14 @@
  * What a quarter meant beyond the numbers: milestones of the player for the front page, and how each
  * rival CEO feels about the quarter (their portraits grin or sweat).
  */
-import { REGION_KEYS, operating, type PlayerView, type QuarterReport, type RegionKey } from '@power-tycoon/engine';
+import {
+  REGION_KEYS,
+  feedMw,
+  operating,
+  type PlayerView,
+  type QuarterReport,
+  type RegionKey,
+} from '@power-tycoon/engine';
 import { money } from '../format.js';
 import type { Mood } from './companies.js';
 import type { Moment } from './cine.js';
@@ -14,7 +21,7 @@ const MW_MARKS = [100, 250, 500, 1000, 2000];
 export function biggestRegion(v: PlayerView, fallback: RegionKey): RegionKey {
   const big = REGION_KEYS.map((r) => ({
     r,
-    mw: v.sites.filter((x) => x.r === r && x.owner === v.playerId && operating(x)).reduce((a, x) => a + x.mw, 0),
+    mw: v.sites.filter((x) => x.r === r && x.owner === v.playerId && operating(x)).reduce((a, x) => a + feedMw(x), 0),
   })).sort((a, b) => b.mw - a.mw)[0]!;
   return big.mw ? big.r : fallback;
 }
@@ -41,7 +48,7 @@ const rankAt = (v: PlayerView, back: number): number => {
   return 1 + v.players.filter((p) => p.id !== v.playerId && (worthAt(v, p.id, back) ?? -Infinity) > mine).length;
 };
 const ownMw = (v: PlayerView): number =>
-  v.sites.filter((x) => x.owner === v.playerId && operating(x)).reduce((a, x) => a + x.mw, 0);
+  v.sites.filter((x) => x.owner === v.playerId && operating(x)).reduce((a, x) => a + feedMw(x), 0);
 
 /** Milestones of this quarter, the most important first (at most two). */
 export function quarterMoments(before: PlayerView, after: PlayerView, rep: QuarterReport, r: RegionKey): Moment[] {

@@ -8,7 +8,11 @@ import {
   plantDef,
   REGION_KEYS,
   REGIONS,
-  repowerMw,
+  PRICE_SEASON,
+  plantTypesFor,
+  plotReturn,
+  feedMw,
+  repowerNeed,
   SITES_PER_REGION,
   STORE_MARKET_SHARE,
   TRICK_KEYS,
@@ -23,6 +27,8 @@ import { geo, quad, redrawStill } from '../scene/index.js';
 import { UI } from '../state.js';
 import {
   DUEL_HINT,
+  feedText,
+  partialText,
   PLANT_NAME,
   REGION_TEXT,
   reservationText,
@@ -160,15 +166,20 @@ function buildHint(x: SiteView): string {
   return `<p class="hint">Montage gelingt mit ${pct(v.autoOdds.rotor, 0)} (Minispiele ausgewürfelt) – sonst kostet ein weiterer Versuch ${money(costsFor(v, x.size)[x.type].retry, true)}.</p>`;
 }
 
-/** How good a surveyed plot is within the usual range of its region (0..1, more on exceptional plots). */
-function plotRating(x: SiteView): number {
-  const R = REGIONS[x.r],
-    share = (val: number | null, range?: readonly number[]) =>
-      val == null || !range ? 0 : (val - range[0]!) / (range[1]! - range[0]!);
-  return Math.max(share(x.wind, R.wind), share(x.sun, R.sun), x.hydro ? 1 : 0);
+/** The plant with the best return on a surveyed plot. */
+function plotRating(x: SiteView): { type: PlantType; rate: number } {
+  const v = V(),
+    costs = costsFor(v, 'std'),
+    price = v.market.price / PRICE_SEASON[v.q]!;
+  return plantTypesFor(x)
+    .map((type) => ({ type, rate: plotReturn(x, type, costs[type].build, price, v.grid[x.r].solarMw) }))
+    .reduce((a, b) => (b.rate > a.rate ? b : a));
 }
-const stars = (rating: number): string => {
-  const n = rating >= 0.8 ? 3 : rating >= 0.45 ? 2 : 1;
+/** Yearly return from which a plot gets three or two stars (about the best and the lower third of all plots). */
+const STARS_3 = 0.2;
+const STARS_2 = 0.15;
+const stars = (rate: number): string => {
+  const n = rate >= STARS_3 ? 3 : rate >= STARS_2 ? 2 : 1;
   return `<span class="stars" role="img" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}</span>`;
 };
 
@@ -193,14 +204,27 @@ function regionDesk(): string {
     });
   const plots = v.sites
     .filter((x) => x.r === r && x.owner < 0 && x.surveyed)
-    .map((x) => ({ x, rating: plotRating(x) }))
-    .sort((a, b) => b.rating - a.rating)
+    .map((x) => ({ x, ...plotRating(x) }))
+    .sort((a, b) => b.rate - a.rate)
     .slice(0, 3)
-    .map(({ x, rating }) => row(x, `${siteQuality(x)} ${stars(rating)}`, `Pacht ${money(x.lease, true)}`));
+    .map(({ x, type, rate }) =>
+      row(
+        x,
+        `${stars(rate)} für ${PLANT_NAME[type]}`,
+        `${siteQuality(x)}<br>Pacht ${money(x.lease, true)} · ≈ ${pct(rate, 0)} Rendite`,
+      ),
+    );
   return `<div class="stack">${tasks.length ? `<h3>Zu tun in ${REGION_TEXT[r].name}</h3><div class="siterows">${tasks.join('')}</div>` : `<h3>${REGION_TEXT[r].name}</h3><p class="muted flat">Hier ist gerade nichts zu tun. Tipp auf eine Fläche, um Details zu sehen.</p>`}
-    <h3>Beste freie Flächen</h3>${plots.length ? `<div class="siterows">${plots.join('')}</div>` : '<p class="muted flat">Noch keine freie Fläche mit Gutachten. Tipp auf eine Fläche und gib ein Ertragsgutachten in Auftrag.</p>'}
+    <h3>Beste freie Flächen ${info('Sterne und Rendite zeigen, was die beste Anlage dort im Jahr einbringt, gemessen an Pacht, Genehmigung, Bau und Netzanschluss: ab 15 % zwei Sterne, ab 20 % drei. Gerechnet mit dem heutigen Strompreis, vor Zinsen.')}</h3>${plots.length ? `<div class="siterows">${plots.join('')}</div>` : '<p class="muted flat">Noch keine freie Fläche mit Gutachten. Tipp auf eine Fläche und gib ein Ertragsgutachten in Auftrag.</p>'}
     <p class="hint">Noch ${v.me.surveysLeft} von ${v.me.surveyLimit} Gutachten in diesem Quartal.</p>
     ${help('Wie kommt eine Anlage ans Netz?', '1. Fläche pachten<br>2. Genehmigung beantragen (1–5 Quartale)<br>3. Bauen: Standortsuche und Montage<br>4. Ans Netz anschließen')}</div>`;
+}
+
+/** No free grid in region `r`: what the player can do about it. */
+function noGridHint(r: RegionKey): string {
+  const v = V(),
+    swap = v.sites.some((s) => s.r === r && s.owner === v.playerId && operating(s));
+  return `<p class="hint">Im Netz ist gerade nichts frei. ${swap ? 'Du kannst eine andere deiner Anlagen in dieser Region abschalten oder auf den Netzausbau warten.' : 'Warte auf den Netzausbau.'}</p>`;
 }
 
 /** Facts and actions of the selected site. The actions are exactly the engine's options for it. */
@@ -226,6 +250,8 @@ function detail(): string {
   if (mine && x.type && x.own) {
     const P = plantDef(x.type, x.size);
     f += `<dt>Anlage</dt><dd>${PLANT_NAME[x.type]}${sizeSuffix(x.size)}</dd><dt>Leistung</dt><dd>${P.mw} MW${P.mwh ? ' / ' + P.mwh + ' MWh' : ''}</dd>`;
+    if (x.gridMw !== undefined)
+      f += `<dt>Einspeisung ${info('Das Netz hat nicht genug Platz für die ganze Anlage. Wird Kapazität frei, steigt die Einspeisung von selbst.')}</dt><dd>${feedText(x)}</dd>`;
     if (x.offline > 0) f += `<dt>Repowering</dt><dd>noch ${x.offline} Q außer Betrieb</dd>`;
     if (x.own.alt) f += `<dt>Neuer Antrag</dt><dd>${PLANT_NAME[x.own.alt.type]} · noch ${x.own.alt.left} Q</dd>`;
     if (x.own.permitRisk != null)
@@ -233,7 +259,7 @@ function detail(): string {
     if (x.built) f += `<dt>Wirkungsgrad</dt><dd>${Math.round(x.own.eff * 100)} %</dd>`;
     if (operating(x))
       f += isStore(x.type)
-        ? `<dt>Speicherertrag/Quartal ${info(storeFeeders(x.r))}</dt><dd>≈ ${money(x.own.storeRevenue, true)}</dd><dt>Eigener Strom</dt><dd>≈ ${mwh(x.own.storeOwnMwh)} von ${mwh(x.own.storeCapacity)}</dd>`
+        ? `<dt>Ertrag/Quartal ${info(storeFeeders(x.r))}</dt><dd>≈ ${money(x.own.storeRevenue, true)}</dd><dt>Eigener Strom</dt><dd>≈ ${mwh(x.own.storeOwnMwh)} von ${mwh(x.own.storeCapacity)}</dd>`
         : `<dt>Erzeugung ${QN[v.q]}</dt><dd>≈ ${mwh(x.own.genEstimate)}</dd>`;
     f += `<dt>Wert</dt><dd>${money(x.own.value, true)}</dd>`;
   }
@@ -254,6 +280,7 @@ function detail(): string {
     `${PLANT_NAME[t]} · ${plantDef(t, UI.size).mw} MW${risk(t) != null ? `<span class="sub">Ablehnungsrisiko ${pct(risk(t)!, 0)}</span>` : ''}`;
   const permits: { t: PlantType; opt: ActionOption }[] = [];
   const a: string[] = [];
+  let switchOff = '';
   for (const opt of siteOptions(x.id)) {
     const act = opt.action;
     switch (act.type) {
@@ -277,25 +304,44 @@ function detail(): string {
           buildHint(x),
         );
         break;
-      case 'connectGrid':
+      case 'switchOff':
+        switchOff = `<div class="withinfo">${btn('switchOff', x.id, 'Anlage abschalten', opt)}${info(
+          `Macht ${feedMw(x)} MW Netz frei, zum Beispiel für eine andere deiner Anlagen. Sie bringt dann nichts ein, die Betriebskosten laufen weiter. Einschalten ist kostenlos, braucht aber wieder freies Netz – bis dahin können es auch andere belegen.`,
+        )}</div>`;
+        break;
+      case 'connectGrid': {
+        const free = v.grid[x.r].free;
+        if (x.grid) {
+          // a feed-in limit: only a button if it can be raised now
+          if (!opt.error)
+            a.push(btn('connect', x.id, `Einspeisung erhöhen: +${Math.min(free, x.mw - feedMw(x))} MW`, opt));
+          break;
+        }
+        if (x.off) {
+          a.push(btn('connect', x.id, 'Wieder einschalten', opt, { cls: 'primary' }));
+          if (opt.error === 'noGridCapacity') a.push(noGridHint(x.r));
+          else if (free < x.mw) a.push(`<p class="hint">${partialText(x.mw, free)}</p>`);
+          break;
+        }
         a.push(btn('connect', x.id, 'Ans Netz anschließen', opt, { cls: 'primary' }), fundsHint(opt));
         if (v.autoOdds && opt.error !== 'noGridCapacity')
           a.push(
             `<p class="hint">Erfolgschance ${pct(x.own?.duelRisk ? v.autoOdds.cableDuel : v.autoOdds.cable, 0)} (Minispiele ausgewürfelt) – scheitert der Anschluss, ${x.own?.duelRisk ? 'gibt es nur die Hälfte zurück' : 'ist das Geld weg'}.</p>`,
           );
-        if (opt.error === 'noGridCapacity')
-          a.push(
-            `<p class="hint">Nicht genug freie Netzkapazität (${x.mw} MW nötig). Warte auf Netzausbau oder reserviere rechtzeitig.</p>`,
-          );
-        else if (x.own?.duelRisk) a.push(`<p class="hint duelhint">⚔ ${DUEL_HINT}</p>`);
+        if (opt.error === 'noGridCapacity') a.push(noGridHint(x.r));
+        else {
+          if (free < x.mw) a.push(`<p class="hint">${partialText(x.mw, free)}</p>`);
+          if (x.own?.duelRisk) a.push(`<p class="hint duelhint">⚔ ${DUEL_HINT}</p>`);
+        }
         break;
+      }
       case 'repower': {
         const L = plantDef(x.type!, 'large');
         a.push(
           `<div class="withinfo">${btn('repower', x.id, `Repowering auf ${L.mw} MW`, opt)}${info(
             opt.error === 'noGridCapacity'
-              ? `Für das Repowering fehlen ${repowerMw(x.type!)} MW freie Netzkapazität.`
-              : `Größere Anlage auf derselben Fläche: +${repowerMw(x.type!)} MW, dafür ein Quartal Stillstand.`,
+              ? `Das Repowering braucht ${repowerNeed(x)} MW freies Netz.`
+              : `Größere Anlage auf derselben Fläche: +${L.mw - x.mw} MW, dafür ein Quartal Stillstand.`,
           )}</div>`,
           fundsHint(opt),
         );
@@ -309,6 +355,7 @@ function detail(): string {
         break;
       case 'sellSite':
         a.push(
+          switchOff,
           btn('sellSite', x.id, 'Projekt verkaufen', opt, { cls: 'danger', confirm: true, price: -x.own!.sellValue }),
         );
         break;
@@ -370,6 +417,9 @@ function stamps(x: SiteView): string {
     else if (x.permit === 'approved') s.push('<span class="stampmark">Genehmigt</span>');
     else if (x.permit === 'rejected') s.push('<span class="stampmark">Abgelehnt</span>');
   }
-  if (x.built) s.push(`<span class="stampmark ${x.grid ? 'green' : 'grey'}">${x.grid ? 'Am Netz' : 'Gebaut'}</span>`);
+  if (x.built)
+    s.push(
+      `<span class="stampmark ${x.grid ? 'green' : 'grey'}">${x.grid ? 'Am Netz' : x.off ? 'Vom Netz' : 'Gebaut'}</span>`,
+    );
   return `<div class="stamps" aria-label="Stempel auf der Akte">${s.join('')}</div>`;
 }

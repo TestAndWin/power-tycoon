@@ -3,7 +3,7 @@
  * into it and shows its area (see `devices.ts`). The open tasks stand on a notepad; a rival CEO who
  * calls speaks in a bubble above the phone.
  */
-import { operating, REGION_KEYS, type RegionKey } from '@power-tycoon/engine';
+import { feedMw, operating, REGION_KEYS, type RegionKey } from '@power-tycoon/engine';
 import { esc } from '../format.js';
 import { readPlayerColors } from '../players.js';
 import {
@@ -40,7 +40,9 @@ function windowRegion(): RegionKey {
   let best: RegionKey = 'nd',
     mw = 0;
   for (const r of REGION_KEYS) {
-    const m = v.sites.filter((x) => x.r === r && x.owner === v.playerId && operating(x)).reduce((a, x) => a + x.mw, 0);
+    const m = v.sites
+      .filter((x) => x.r === r && x.owner === v.playerId && operating(x))
+      .reduce((a, x) => a + feedMw(x), 0);
     if (m > mw) [best, mw] = [r, m];
   }
   return best;

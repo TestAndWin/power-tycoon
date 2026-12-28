@@ -36,6 +36,7 @@ function candidates(g: GameState, pid: PlayerId): Action[] {
       { type: 'changePlantType', siteId },
       { type: 'build', siteId },
       { type: 'connectGrid', siteId },
+      { type: 'switchOff', siteId },
       { type: 'repower', siteId },
       { type: 'repairSelf', siteId },
       { type: 'repairService', siteId },

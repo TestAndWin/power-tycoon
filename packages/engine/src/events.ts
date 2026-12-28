@@ -27,6 +27,7 @@ function isNews(g: GameState, e: GameEvent): boolean {
     case 'plantBuilt':
     case 'repowered':
     case 'gridConnected':
+    case 'plantSwitched':
     case 'siteSold':
     case 'contractAccepted':
     case 'executiveHired':

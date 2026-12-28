@@ -169,6 +169,8 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
       hydro: known ? x.hydro : null,
       size: x.size,
       mw: siteMw(x),
+      ...(x.gridMw !== undefined && { gridMw: x.gridMw }),
+      ...(x.off && { off: true }),
       offline: x.offline,
       peace: lawsuitPeace(g, x),
     };
@@ -187,7 +189,7 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
         storeRevenue: Math.round((myStore.get(x.id)?.own ?? 0) + (myStore.get(x.id)?.market ?? 0)),
         storeOwnMwh: Math.round(myStore.get(x.id)?.ownMwh ?? 0),
         storeCapacity: x.type && isStore(x.type) ? Math.round(storeCapacity(x)) : 0,
-        duelRisk: x.built && !x.grid && duelRivals(g, pid, x).length > 0,
+        duelRisk: x.built && !x.grid && !x.off && duelRivals(g, pid, x).length > 0,
         permitRisk: x.permit === 'pending' && x.type ? rejectChance(g, x, siteDef(x).reject) : null,
       };
     if (x.owner < 0 || (mine && !x.built)) v.permitRisk = applyRisk(x);

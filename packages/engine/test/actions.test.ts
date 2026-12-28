@@ -286,7 +286,7 @@ describe('grid', () => {
   it('rejects connections without free capacity (rival reservations count)', () => {
     const g = newGame();
     setupSite(g, 'nd0', 0, 'built', 'wind');
-    g.res.push({ pid: 1, r: 'nd', mw: 290, left: 3 });
+    g.res.push({ pid: 1, r: 'nd', mw: 300, left: 3 });
     fails(g, { type: 'connectGrid', siteId: 'nd0' }, 'noGridCapacity');
     fails(g, { type: 'reserveGrid', region: 'nd' }, 'noGridCapacity');
     fails(g, { type: 'reserveGrid', region: 'xx' as 'nd' }, 'unknownRegion');

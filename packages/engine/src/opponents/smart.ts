@@ -46,7 +46,8 @@ import {
   plantTypesFor,
   rateFor,
   repowerGridCost,
-  repowerMw,
+  feedMw,
+  repowerNeed,
   siteValue,
   solarCannibal,
   solarLoad,
@@ -206,6 +207,9 @@ function capFactor(x: SiteView, t: PlantType): number {
   return siteCapFactor({ type: t, wind, sun });
 }
 
+/** Efficiency of an own plant, scaled down while a feed-in limit holds it back. */
+const effOf = (x: SiteView): number => (x.own?.eff ?? 1) * (x.mw ? feedMw(x) / x.mw : 1);
+
 const avgPermitQ = (P: PlantDef): number => (P.permitQ[0] + P.permitQ[1]) / 2;
 
 export class SmartOpponent implements OpponentStrategy {
@@ -307,7 +311,7 @@ class Planner {
       base = 0;
       for (const y of this.mine())
         if (y.r === r && y.type === 'solar' && (y.built || y.permit === 'approved'))
-          base += y.mw * HOURS * capFactor(y, 'solar') * (y.own?.eff ?? 1);
+          base += y.mw * HOURS * capFactor(y, 'solar') * effOf(y);
       this.solarGen.set(r, base);
     }
     const gen = base * SEASON.solar[q]!;
@@ -399,7 +403,10 @@ class Planner {
     }
     // grid: projects of other players that will connect before ours
     for (const x of v.sites) {
-      if (x.owner < 0 || x.owner === this.me.id || !x.type || x.grid) continue;
+      if (x.owner < 0 || !x.type || x.off) continue;
+      // plants with a feed-in limit (also our own) get free capacity before any new project
+      if (x.grid) this.othersClaim[x.r] += x.mw - feedMw(x);
+      if (x.grid || x.owner === this.me.id) continue;
       if (x.built) this.othersClaim[x.r] += x.mw;
       else if (x.permit === 'approved') this.othersClaim[x.r] += x.mw * 0.5;
     }
@@ -466,11 +473,10 @@ class Planner {
     for (const y of this.mine()) {
       if (y.r !== x.r || y.id === x.id || !y.type) continue;
       const Q = plantDef(y.type, y.size);
-      if (Q.cls === 'store') avail -= (Q.mwh ?? 0) * (Q.cycles ?? 0) * (Q.eta ?? 0) * (y.own?.eff ?? 1);
+      if (Q.cls === 'store') avail -= (Q.mwh ?? 0) * (Q.cycles ?? 0) * (Q.eta ?? 0) * effOf(y);
       else {
         const cls = Q.cls as Cls;
-        avail +=
-          Q.mw * HOURS * capFactor(y, y.type) * ((SEASON[cls].reduce((a, b) => a + b, 0) / 4) * (y.own?.eff ?? 1));
+        avail += Q.mw * HOURS * capFactor(y, y.type) * ((SEASON[cls].reduce((a, b) => a + b, 0) / 4) * effOf(y));
       }
     }
     const own = clamp(avail / cap, 0, 1);
@@ -726,7 +732,7 @@ class Planner {
       c -= x.lease * 0.02;
       if (!x.type || !x.built) continue;
       c -= plantDef(x.type, x.size).opex;
-      if (x.grid) c += this.quarterRevenue(x, x.type, x.size, x.own?.eff ?? 1);
+      if (x.grid) c += this.quarterRevenue(x, x.type, x.size, effOf(x));
     }
     return Math.max(0, c);
   }
@@ -814,7 +820,7 @@ class Planner {
     const fail = 1 - this.mg.frequency;
     for (const x of this.mine()) {
       if (!x.fault || !x.type || !x.grid) continue;
-      const loss = this.revenueAt(x, x.type, x.size, 0, x.own?.eff ?? 1);
+      const loss = this.revenueAt(x, x.type, x.size, 0, effOf(x));
       if (loss <= self) continue;
       const svc = costsFor(this.v, x.size)[x.type].service;
       const last = Math.min(svc, self + fail * loss);
@@ -824,12 +830,19 @@ class Planner {
     }
   }
 
-  /** Connects a built plant if the grid has room; it earns from this quarter on (worth a thinner cash buffer). */
+  /**
+   * Connects a built plant if the grid has room; it earns from this quarter on (worth a thinner cash buffer).
+   * With room for a part of it only if that part earns back the costs that are not on the books at the end.
+   */
   private connect(x: SiteView): void {
     const c = costsFor(this.v, x.size)[x.type!].grid;
-    if (this.free[x.r] < x.mw || !this.afford(c, Math.min(this.buffer(), this.runningCostsPerQuarter()))) return;
+    const mw = Math.min(x.mw, this.free[x.r]);
+    if (mw <= 0) return;
+    if (mw < x.mw && this.quarterRevenue(x, x.type!, x.size, (x.own?.eff ?? 1) * (mw / x.mw)) * this.left < c * 0.4)
+      return;
+    if (!this.afford(c, Math.min(this.buffer(), this.runningCostsPerQuarter()))) return;
     this.spend({ type: 'connectGrid', siteId: x.id }, c);
-    this.free[x.r] -= x.mw;
+    this.free[x.r] -= mw;
     this.connectedNow.add(x.id);
   }
 
@@ -872,13 +885,14 @@ class Planner {
       if (opt.action.type !== 'repower' || (opt.error !== null && opt.error !== 'insufficientFunds')) continue;
       const x = this.v.sites.find((s) => s.id === (opt.action as { siteId: string }).siteId)!;
       const t = x.type!;
-      const extra = repowerMw(t);
+      const extra = repowerNeed(x);
       if (!x.own || this.free[x.r] < extra) continue;
       const eff = x.own.eff;
       const opexDiff = plantDef(t, 'large').opex - plantDef(t, 'std').opex;
-      let gain = -this.revenueAt(x, t, 'std', 0, eff); // offline this quarter
+      const now = effOf(x);
+      let gain = -this.revenueAt(x, t, 'std', 0, now); // offline this quarter
       for (let k = 1; k < this.left; k++)
-        gain += (this.revenueAt(x, t, 'large', k, eff) - this.revenueAt(x, t, 'std', k, eff)) * 0.97 - opexDiff;
+        gain += (this.revenueAt(x, t, 'large', k, eff) - this.revenueAt(x, t, 'std', k, now)) * 0.97 - opexDiff;
       // book value at the end, as the engine books the repowering
       const S = plantDef(t, 'std');
       const end = {
@@ -1007,7 +1021,7 @@ class Planner {
         if (!x.type || !x.grid || !x.built) continue;
         const P = PLANTS[x.type];
         if (P.cls === 'store' || x.offline > 0) continue;
-        s += x.mw * HOURS * capFactor(x, x.type) * SEASON[P.cls as Cls][q]! * (x.own?.eff ?? 1);
+        s += x.mw * HOURS * capFactor(x, x.type) * SEASON[P.cls as Cls][q]! * effOf(x);
       }
       min = Math.min(min, s);
     }
@@ -1246,7 +1260,7 @@ class Planner {
     if (!attacked) return;
     const operatingRevenue = this.mine()
       .filter((x) => x.type && x.built && x.grid)
-      .reduce((s, x) => s + this.quarterRevenue(x, x.type!, x.size, x.own?.eff ?? 1), 0);
+      .reduce((s, x) => s + this.quarterRevenue(x, x.type!, x.size, effOf(x)), 0);
     // the agency protects four quarters of revenue against a few more attacks
     const cost = this.v.detectives[level].cost;
     if (operatingRevenue * 2 < cost) return;

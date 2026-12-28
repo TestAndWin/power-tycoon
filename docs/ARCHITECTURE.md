@@ -130,6 +130,14 @@ Modules of `packages/engine/src`:
 - Board costs (`execCost`) scale with the game length (`EXEC_COST_SCALE`), shown in `PlayerView.execCosts`.
 - Climate bonus: at the end of the game every company gets `CO2_BONUS` € per tonne of CO₂ avoided
   (`climateBonus` event); it is part of the final net worth.
+- Feed-in limit: `connectGrid` works with any free capacity. If it does not cover the plant, the plant feeds in up
+  to `Site.gridMw` and produces (or stores) in proportion; it also uses only that much of the grid (`feedMw`).
+  At the quarter end free capacity goes to limited plants first, the longest connected before the others
+  (`raiseFeedIn`), or at once with another (free) `connectGrid`.
+- Switching off: `switchOff` takes an own plant off the grid (`Site.off`) and frees its capacity; operating costs
+  go on. `connectGrid` switches it on again without costs or minigame.
+- Plot rating: the stars of free plots follow `plotReturn`, the yearly return of the best plant on lease, permit,
+  building and grid costs.
 - Cable duel: when the free grid capacity is below `DUEL_SCARCITY` × the plant's MW, the player's own
   reservations do not cover the plant and another player has a project waiting for the grid in the region (`duelRivals`; the view
   flags it as `own.duelRisk`), `connectGrid` opens the `cable` challenge with `rival: { playerId, seconds }` (`duelSeconds`: `DUEL_PACE` × puzzle size `CABLE_COLS` × `CABLE_ROWS`). Lost:

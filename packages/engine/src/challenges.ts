@@ -7,9 +7,9 @@ import { emit } from './events.js';
 import { clamp, nextUint, rand, randomOf } from './rng.js';
 import {
   autoMinigame,
-  consumeReserve,
   execPower,
   unreservedGrid,
+  plugIn,
   myReserve,
   siteById,
   siteDef,
@@ -87,7 +87,6 @@ export function resolveChallenge(g: GameState, ch: OpenChallenge, outcome: numbe
       else emit(g, out, { type: 'assemblyFailed', playerId: pid, siteId: x.id });
       break;
     case 'connect': {
-      const mw = siteMw(x);
       const cost = siteDef(x).grid;
       if (ch.rival) {
         const reservedMw = ok ? 0 : duelLost(g, ch.rival.playerId, x);
@@ -104,9 +103,8 @@ export function resolveChallenge(g: GameState, ch: OpenChallenge, outcome: numbe
         });
       }
       if (ok) {
-        x.grid = true;
+        const mw = plugIn(g, x);
         x.gridPaid = cost;
-        consumeReserve(g, x.r, pid, mw);
         emit(g, out, { type: 'gridConnected', playerId: pid, siteId: x.id, mw, cost });
       } else if (!ch.rival) emit(g, out, { type: 'gridConnectFailed', playerId: pid, siteId: x.id, cost });
       break;

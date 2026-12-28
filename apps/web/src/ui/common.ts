@@ -26,9 +26,11 @@ const STATUS_KIND: Record<SiteStatusCode, Kind> = {
   assemblyFailed: 'bad',
   ready: 'warn',
   noGrid: 'warn',
+  off: '',
   fault: 'bad',
   curtailed: 'warn',
   repowering: 'warn',
+  limited: 'warn',
   operating: 'good',
 };
 
@@ -38,11 +40,11 @@ function statusCode(x: SiteView): SiteStatusCode {
   if (x.permit === 'pending') return 'permitPending';
   if (x.permit === 'rejected') return 'rejected';
   if (!x.built) return x.fail ? 'assemblyFailed' : 'ready';
-  if (!x.grid) return 'noGrid';
+  if (!x.grid) return x.off ? 'off' : 'noGrid';
   if (x.fault) return 'fault';
   if (x.offline > 0) return 'repowering';
   if (x.curtail > 0) return 'curtailed';
-  return 'operating';
+  return x.gridMw === undefined ? 'operating' : 'limited';
 }
 
 /** Stage of a site with its German label and chip colour. */

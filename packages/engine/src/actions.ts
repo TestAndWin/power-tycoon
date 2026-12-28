@@ -47,7 +47,10 @@ import {
   plantTypesFor,
   regionOk,
   repowerGridCost,
-  repowerMw,
+  feedMw,
+  plugIn,
+  raiseLimit,
+  repowerNeed,
   repowerPrice,
   resetSite,
   sellValue,
@@ -248,12 +251,19 @@ const HANDLERS: { [K in ActionType]: Handler<ActionOf<K>> } = {
       const { g, pid, x } = c;
       const err = ownSite(c);
       if (err) return err;
-      if (!x.built || x.grid) return 'invalidState';
-      if (freeGrid(g, x.r, pid) < siteMw(x)) return 'noGridCapacity';
+      if (!x.built || (x.grid && x.gridMw === undefined)) return 'invalidState';
+      // any free capacity will do: the plant then feeds in up to that limit
+      if (freeGrid(g, x.r, pid) <= 0) return 'noGridCapacity';
       return null;
     },
-    price: (c) => siteDef(c.x).grid,
+    // the connection is paid once
+    price: (c) => (c.x.grid || c.x.off ? 0 : siteDef(c.x).grid),
     execute({ g, p, pid, x }, cost, out) {
+      if (x.grid) return consumeReserve(g, x.r, pid, raiseLimit(x, freeGrid(g, x.r, pid), out));
+      if (x.off) {
+        const mw = plugIn(g, x);
+        return emit(g, out, { type: 'plantSwitched', playerId: pid, siteId: x.id, on: true, mw });
+      }
       p.cash -= cost;
       const rival = duelRival(g, pid, x);
       if (rival === null) return startChallenge(g, pid, 'cable', x, 'connect', out);
@@ -263,6 +273,18 @@ const HANDLERS: { [K in ActionType]: Handler<ActionOf<K>> } = {
       startChallenge(g, pid, 'cable', x, 'connect', out, { playerId: rival, seconds });
     },
   },
+  switchOff: {
+    site: true,
+    // not while it is out of operation for repowering or lent to the grid operator
+    validate: (c) => ownSite(c) ?? (!c.x.grid || c.x.offline > 0 ? 'invalidState' : null),
+    execute({ g, pid, x }, _cost, out) {
+      const mw = feedMw(x);
+      x.grid = false;
+      x.off = true;
+      delete x.gridMw;
+      emit(g, out, { type: 'plantSwitched', playerId: pid, siteId: x.id, on: false, mw });
+    },
+  },
   repower: {
     site: true,
     validate(c) {
@@ -270,17 +292,18 @@ const HANDLERS: { [K in ActionType]: Handler<ActionOf<K>> } = {
       const err = ownSite(c);
       if (err) return err;
       if (!x.type || !x.built || !x.grid || x.size !== 'std' || x.fault || x.offline > 0) return 'invalidState';
-      if (freeGrid(g, x.r, pid) < repowerMw(x.type)) return 'noGridCapacity';
+      if (freeGrid(g, x.r, pid) < repowerNeed(x)) return 'noGridCapacity';
       return null;
     },
     price: (c) => repowerPrice(c.g, c.p, c.x.type!),
     execute({ g, p, pid, x }, cost, out) {
       p.cash -= cost;
+      consumeReserve(g, x.r, pid, repowerNeed(x));
       x.size = 'large';
+      delete x.gridMw;
       x.invested += cost - repowerGridCost(x.type!);
       x.gridPaid += repowerGridCost(x.type!);
       x.offline = REPOWER_QUARTERS;
-      consumeReserve(g, x.r, pid, repowerMw(x.type!));
       emit(g, out, { type: 'repowered', playerId: pid, siteId: x.id, mw: siteMw(x), cost });
     },
   },
