@@ -1176,6 +1176,44 @@ function cup(x: number, y: number, s: number, col: string, handles: boolean): vo
     2,
   );
 }
+/** A yellow hard hat seen from the side, its peak to the left; (`x`, `y`) is the middle of its lower edge. */
+function hardHat(x: number, y: number): void {
+  const c = ctx!;
+  // shell
+  shape(
+    () => {
+      c.beginPath();
+      c.moveTo(x - 25, y - 8);
+      c.bezierCurveTo(x - 25, y - 48, x + 25, y - 48, x + 25, y - 8);
+      c.closePath();
+    },
+    '#f2b53a',
+    3,
+  );
+  // the raised ridge over the crown and two ribs beside it
+  shape(
+    () => {
+      c.beginPath();
+      c.moveTo(x - 6, y - 9);
+      c.bezierCurveTo(x - 8, y - 28, x - 7, y - 40, x - 5, y - 43);
+      c.lineTo(x + 5, y - 43);
+      c.bezierCurveTo(x + 7, y - 40, x + 8, y - 28, x + 6, y - 9);
+      c.closePath();
+    },
+    '#ffd163',
+    2.2,
+  );
+  c.lineWidth = 2;
+  c.strokeStyle = INK;
+  for (const k of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(x + k * 16, y - 12);
+    c.quadraticCurveTo(x + k * 17, y - 24, x + k * 12, y - 31);
+    c.stroke();
+  }
+  // brim, longer at the peak
+  shape(rr(x - 38, y - 9, 68, 8, 4), '#e09f22', 3);
+}
 function shelf(d: OfficeData): void {
   const c = ctx!;
   shape(rr(646, 410, 288, 16, 3), '#7a4f2e', 3, 5);
@@ -1189,10 +1227,16 @@ function shelf(d: OfficeData): void {
       '#5d3a20',
       2,
     );
-  // nothing but the latest five trophies (decoration here looks like an award); annual cups are the big ones with handles
+  // the latest five trophies; annual cups are the big ones with handles
   d.trophies
     .slice(-5)
-    .forEach((t, i) => cup(684 + i * 44, 410, t.cup ? 1.15 : 0.85, t.gold ? '#e2b13c' : '#c9cdd3', t.cup));
+    .forEach((t, i) => cup(676 + i * 42, 410, t.cup ? 1.15 : 0.85, t.gold ? '#e2b13c' : '#c9cdd3', t.cup));
+  // a memento of the headquarters: the hard hat in the site container, later a model turbine
+  if (d.hq === 0) hardHat(900, 410);
+  else {
+    line(908, 410, 908, 360, INK, 4);
+    turbine(908, 410, 56, 9, 1.4);
+  }
   d.rivals.forEach((r, i) => {
     const { cx, cy, r: frame } = rivalPortrait(i);
     shape(circ(cx, cy, frame), '#c98a17', 3, 4);
