@@ -3052,7 +3052,7 @@ body.zoom #view {
 .dev .back {
   flex: none;
 }
-/* cash, loan and quarter in the header of every object but the bank, the newspaper and the awards */
+/* cash, loan and quarter in the header of every object but the bank, the newspaper, the awards and the phone */
 .wallet {
   flex: none;
   display: flex;
@@ -3075,10 +3075,8 @@ body.zoom #view {
 .dapp + .wallet {
   margin-left: 0;
 }
-/* the phone is narrow: only the cash, and no title */
-.dev-phone .dhead h2,
-.dev-phone .wallet .loan,
-.dev-phone .wallet .when {
+/* the phone is narrow: no title */
+.dev-phone .dhead h2 {
   display: none;
 }
 @media (max-width: 980px) {
