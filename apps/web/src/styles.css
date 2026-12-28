@@ -2848,35 +2848,41 @@ body.desk .app {
   border-color: var(--accent);
 }
 
-/* the notepad with the open tasks: on the desk left of the lamp and the newspaper, on the phone below */
+/* the notepad with the open tasks: in the middle of the desk, on the phone below the picture */
 .pad {
   --row: 2.1em;
+  --head: 26px;
   position: relative;
-  padding: 26px 14px 10px 16px;
+  padding: var(--head) 14px 10px 16px;
   border: 2.5px solid var(--edge);
   border-radius: 2px;
   background:
     radial-gradient(circle at 12px 10px, #fff8d8 0 4px, transparent 4.5px) 0 0/24px 20px repeat-x,
     linear-gradient(var(--bad) 0 20px, var(--edge) 20px 22px, transparent 22px),
-    repeating-linear-gradient(180deg, transparent 0 calc(var(--row) - 1px), rgba(47, 91, 211, 0.18) 0 var(--row)) 0 26px,
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--row) - 1px), rgba(47, 91, 211, 0.18) 0 var(--row)) 0
+      var(--head),
     #fff8d8;
   box-shadow: 4px 5px 0 rgba(42, 32, 22, 0.35);
   line-height: var(--row);
 }
 .office > .pad {
+  --row: 1.8em;
+  --head: 24px;
   position: absolute;
-  left: 0.8%;
-  bottom: 3%;
-  width: 18.5%;
-  padding-inline: 1cqw 0.8cqw;
-  transform: rotate(-2deg);
+  left: 33.5%;
+  bottom: 1.6%;
+  width: max(20%, 198px);
+  padding: var(--head) 0.8cqw 5px 1cqw;
+  transform: rotate(-1.5deg);
   font-size: clamp(11px, 0.95cqw, 14px);
 }
-/* on a narrow window the text needs more of the desk, the lamp keeps its distance */
-@media (max-width: 1100px) {
+/* small office: tighter lines, so the name plate behind the pad stays free */
+@media (max-width: 1200px) {
   .office > .pad {
-    left: 0.6%;
-    width: 198px;
+    --row: 1.5em;
+    --head: 21px;
+    bottom: 1%;
+    padding-bottom: 2px;
   }
 }
 .pad h3 {

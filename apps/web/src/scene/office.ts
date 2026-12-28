@@ -58,11 +58,10 @@ interface WindowRect {
   y: number;
   w: number;
   h: number;
-  r?: number;
   arch?: boolean;
 }
 const WINDOW: Record<HqLevel, WindowRect> = {
-  0: { x: 1060, y: 170, w: 360, h: 240, r: 22 },
+  0: { x: 1010, y: 126, w: 470, h: 314 },
   1: { x: 1050, y: 92, w: 380, h: 420, arch: true },
   2: { x: 990, y: 96, w: 560, h: 420 },
   3: { x: 960, y: 34, w: 628, h: 606 },
@@ -103,11 +102,11 @@ export function officeHotspots(
     {
       k: 'overview',
       label: 'Lagebericht',
-      r: [w.x, w.y, Math.min(w.w, 1370 - w.x), Math.min(w.h, 520 - w.y)],
+      r: [w.x, w.y, Math.min(w.w, 1480 - w.x), Math.min(w.h, 520 - w.y)],
     },
     { k: 'bank', label: 'Bank', r: [876, 678, 306, 224], desk: true },
-    { k: 'board', label: 'Vorstand & Firmensitz', r: [572, 740, 256, 60], desk: true },
-    { k: 'news', label: 'Nachrichten', r: [550, 814, 310, 180], desk: true },
+    { k: 'board', label: 'Vorstand & Firmensitz', r: [572, 718, 256, 60], desk: true },
+    { k: 'news', label: 'Nachrichten', r: [146, 814, 310, 180], desk: true },
     { k: 'decision', label: 'Entscheidung', r: [1300, 760, 140, 200], desk: true },
   ];
 }
@@ -515,7 +514,7 @@ function view(d: OfficeData): void {
 
 function windowFrame(d: OfficeData): void {
   const c = ctx!,
-    { x, y, w, h, arch, r } = WINDOW[d.hq],
+    { x, y, w, h, arch } = WINDOW[d.hq],
     key = KEY[d.hq];
   const path: Path = arch
     ? () => {
@@ -526,7 +525,7 @@ function windowFrame(d: OfficeData): void {
         c.lineTo(x + w, y + h);
         c.closePath();
       }
-    : rr(x, y, w, h, r ?? 4);
+    : rr(x, y, w, h, 0);
   // light falling into the room
   c.save();
   c.globalAlpha = 0.13;
@@ -545,6 +544,8 @@ function windowFrame(d: OfficeData): void {
   view(d);
   c.restore();
   const fc = { container: '#7c8a87', altbau: '#f3ead6', buero: '#d9d2c3', turm: '#3a3f44' }[key];
+  c.save();
+  c.lineJoin = 'miter';
   c.lineWidth = key === 'turm' ? 10 : 14;
   c.strokeStyle = fc;
   path();
@@ -553,6 +554,7 @@ function windowFrame(d: OfficeData): void {
   c.strokeStyle = INK;
   path();
   c.stroke();
+  c.restore();
   if (key === 'altbau') {
     line(x + w / 2, y + 10, x + w / 2, y + h, fc, 10);
     line(x, y + h * 0.55, x + w, y + h * 0.55, fc, 10);
@@ -1296,7 +1298,7 @@ function desk(hq: HqLevel): void {
   c.setLineDash([]);
 }
 /** The laptop on the desk: the bank app with cash and loan on its screen, the keyboard on its base. */
-/** The laptop stands clear of the newspaper on its left. */
+/** The laptop stands clear of the notepad on its left. */
 const LAPTOP_X = 44;
 function terminal(d: OfficeData): void {
   const c = ctx!;
@@ -1385,7 +1387,7 @@ function wrap(s: string, width: number, font: string, max: number): string[] {
 function newspaper(d: OfficeData): void {
   const c = ctx!;
   c.save();
-  c.translate(704, 902);
+  c.translate(300, 902);
   c.rotate(-0.07);
   shape(rr(-150, -82, 300, 176, 3), '#f4efe0', 3, 5);
   text('ENERGIE-KURIER', 0, -60, `700 20px ${DISPLAY}`, INK, 'center');
@@ -1576,7 +1578,10 @@ function draw(): void {
   desk(d.hq);
   lamp(d.q);
   newspaper(d);
+  // at the back edge of the desk, clear of the notepad
+  c.translate(0, -22);
   nameplate();
+  c.translate(0, 22);
   terminal(d);
   phone(d);
   if (d.detectives) businessCard(d.detectives);
