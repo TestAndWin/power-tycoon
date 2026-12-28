@@ -26,11 +26,11 @@ export const deviceTitle = (k: string): string => DEVICE[k]?.title ?? '';
 
 const BACK = '<button class="btn small back" data-act="closeFolder">← Zurück</button>';
 
-/** Cash, loan and quarter on the opened objects where money is spent; the bank shows them itself, newspaper, awards and phone need none. */
+/** Cash, loan and quarter on the opened objects where money is spent; the bank shows them itself, newspaper, awards and phone need none. A click on cash or loan opens the bank. */
 export function wallet(): string {
   const v = V(),
     P = meP();
-  return `<div class="wallet"><span class="stat res"><i class="tok coin" aria-hidden="true">€</i><span><span class="label">Kasse</span><span class="v ${P.cash < 0 ? 'down' : ''}">${money(P.cash)}</span></span></span><span class="stat res loan"><i class="tok debt" aria-hidden="true">%</i><span><span class="label">Kredit</span><span class="v">${money(P.loan)}</span></span></span><span class="stat when"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)}</span></span></div>`;
+  return `<div class="wallet"><button class="stat res linkstat" data-act="tab" data-v="bank" title="Bank öffnen"><i class="tok coin" aria-hidden="true">€</i><span><span class="label">Kasse</span><span class="v ${P.cash < 0 ? 'down' : ''}">${money(P.cash)}</span></span></button><button class="stat res linkstat loan" data-act="tab" data-v="bank" title="Bank öffnen"><i class="tok debt" aria-hidden="true">%</i><span><span class="label">Kredit</span><span class="v">${money(P.loan)}</span></span></button><span class="stat when"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)}</span></span></div>`;
 }
 
 /** The header on the object: back button, title and wallet, styled per object. */
