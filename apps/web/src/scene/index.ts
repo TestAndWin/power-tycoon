@@ -26,6 +26,7 @@ import { drawFarScenery, drawGround } from './landscape.js';
 import { drawObject, drawOwnerFlag } from './objects.js';
 import { DEFAULT_PLAYER_COLORS, FIELDS, SEASONS } from './palette.js';
 import { drawFields, drawPlotFrames } from './plots.js';
+import { showcase } from './showcase.js';
 import { drawSky } from './sky.js';
 
 export { geo, quad } from './geometry.js';
@@ -37,6 +38,8 @@ interface Scene {
   H: number;
   r: Frame['r'];
   mini: boolean;
+  /** The full-screen landscape of the start screen: no hover or selection, made-up plants in an empty region. */
+  backdrop: boolean;
   pat?: CanvasPattern | null;
   /** Cinematic settings of this canvas (`data-fx`), see `setSceneFx`. */
   fx?: SceneFx;
@@ -129,7 +132,16 @@ export function registerScenes(): void {
     if (!ctx) return;
     ctx.setTransform(d, 0, 0, d, 0, 0);
     const fx = cv.dataset.fx ? FX.get(cv.dataset.fx) : undefined;
-    SC.push({ cv, ctx, W, H, r: cv.dataset.scene as Frame['r'], mini: !!cv.dataset.mini, ...(fx ? { fx } : {}) });
+    SC.push({
+      cv,
+      ctx,
+      W,
+      H,
+      r: cv.dataset.scene as Frame['r'],
+      mini: !!cv.dataset.mini,
+      backdrop: 'backdrop' in cv.dataset,
+      ...(fx ? { fx } : {}),
+    });
     if (cleared) fresh.push(SC[SC.length - 1]!);
   });
   readCols();
@@ -165,7 +177,7 @@ function frame(sc: Scene, t: number, q: number, tDay = t): Frame {
     d = clamp(e * 2 + 0.8, 0, 1);
   const low = p < 0.5 ? clamp(1 - e * 1.7, 0, 1) : 0; // morning/evening light
   const sunX = W * (0.05 + 0.9 * (p / 0.5));
-  const onSites = UI.tab === 'sites';
+  const onSites = UI.tab === 'sites' && !sc.backdrop;
   return {
     ctx,
     W,
@@ -202,9 +214,11 @@ function drawScene(sc: Scene, t: number): void {
   const tA = fx ? (fx.start - T0) / 1000 + s * (fx.anim ?? 1) : t,
     tD = fx ? (fx.dayAt !== undefined ? (fx.dayAt - 0.18) * 150 : (fx.start - T0) / 1000) + s * (fx.day ?? 1) : t;
   let sites = view ? view.sites.filter((x) => x.r === sc.r) : [];
+  const show = sc.backdrop ? showcase(sites) : null;
+  if (show) sites = show;
   if (fx?.site) sites = sites.map((x) => fx.site!(x, s)).filter((x): x is SiteView => !!x);
-  // without a game (start screen) it is summer
-  const fr = frame(sc, tA, view ? view.q : 2, tD);
+  // the made-up landscape of the start screen is in summer
+  const fr = frame(sc, tA, view && !show ? view.q : 2, tD);
   const plots: Plot[] = sites.map((x) => ({ x, qd: quad(fr.g, x.i) }));
   const ctx = sc.ctx;
   ctx.save();
@@ -221,15 +235,14 @@ function drawScene(sc: Scene, t: number): void {
       ctx.translate(-cx, -cy);
     }
   }
-  drawWorld(sc, fr, plots);
+  drawWorld(sc, fr, plots, !show && gridCongested(fr.r, plots));
   if (fx?.over) fx.over(fr, plots, s);
   drawAviationLights(fr);
   ctx.restore();
   drawVignette(fr);
 }
 
-function drawWorld(sc: Scene, fr: Frame, plots: Plot[]): void {
-  const congested = gridCongested(fr.r, plots);
+function drawWorld(sc: Scene, fr: Frame, plots: Plot[], congested: boolean): void {
   const clouds = drawSky(fr);
   drawFarScenery(fr);
   drawGround(fr);

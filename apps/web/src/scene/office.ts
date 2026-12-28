@@ -107,7 +107,7 @@ export function officeHotspots(
     },
     { k: 'bank', label: 'Bank', r: [832, 678, 306, 224], desk: true },
     { k: 'board', label: 'Vorstand & Firmensitz', r: [572, 740, 256, 60], desk: true },
-    { k: 'news', label: 'Nachrichten', r: [536, 812, 310, 180], desk: true },
+    { k: 'news', label: 'Nachrichten', r: [578, 814, 310, 180], desk: true },
     { k: 'decision', label: 'Entscheidung', r: [1300, 760, 140, 200], desk: true },
   ];
 }
@@ -1380,14 +1380,15 @@ function wrap(s: string, width: number, font: string, max: number): string[] {
 function newspaper(d: OfficeData): void {
   const c = ctx!;
   c.save();
-  c.translate(690, 900);
+  c.translate(732, 902);
   c.rotate(-0.07);
   shape(rr(-150, -82, 300, 176, 3), '#f4efe0', 3, 5);
   text('ENERGIE-KURIER', 0, -60, `700 20px ${DISPLAY}`, INK, 'center');
   line(-136, -44, 136, -44, INK, 2);
   line(-136, -40, 136, -40, INK, 1);
   const font = '700 17px Georgia, serif';
-  wrap(d.headline, 272, font, 2).forEach((l, i) => text(l, -136, -22 + i * 22, font));
+  // the laptop lies on the right edge of the paper
+  wrap(d.headline, 240, font, 2).forEach((l, i) => text(l, -136, -22 + i * 22, font));
   shape(rr(46, 26, 90, 56, 2), '#d9e3ea', 2);
   turbine(92, 78, 44, 2, 1.2);
   c.fillStyle = 'rgba(42,32,22,.28)';

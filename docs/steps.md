@@ -344,7 +344,8 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
 - [x] Design round 2 (web only): notepad with the open tasks on the desk and one bubble above the phone; the map's
       side panel lists the region's tasks and best surveyed free plots; a trophy per award; a final report with
       the player's turning points (`ui/final.ts`); each minigame is its own object (blueprint, trench plan,
-      control room, switch desk, building site) with its rules in three steps (`gameHead`).
+      control room, switch desk, building site) with its rules in three steps (`gameHead`). The start screen shows a made-up busy region (`scene/showcase.ts`)
+      while the player's own is nearly empty.
 
 - [x] Play-test (10 years, human far ahead: 632 M€ vs. 294–331 M€): stronger rivals under the same rules, no
       extra money and no more lobby tricks. The human had about five plants after three years, a rival two:

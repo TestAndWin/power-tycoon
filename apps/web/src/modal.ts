@@ -41,7 +41,7 @@ function setBackdrop(m: HTMLElement, region?: RegionKey): void {
   const cv = document.createElement('canvas');
   cv.className = 'backdrop';
   cv.dataset.scene = region;
-  cv.dataset.mini = '1';
+  cv.dataset.backdrop = '';
   cv.setAttribute('aria-hidden', 'true');
   m.prepend(cv);
 }

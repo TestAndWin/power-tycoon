@@ -29,6 +29,7 @@ import { disabledUnless, LOGO, optionFor, V } from './common.js';
 import { drawChart } from './chart.js';
 import { assistantPortrait, crest, execPortrait, portrait } from './companies.js';
 import { carsText, climateBonus, turningPoints } from './final.js';
+import { isBusy } from '../scene/showcase.js';
 import { biggestRegion } from './moments.js';
 import { byRank } from './rivals.js';
 
@@ -135,8 +136,11 @@ export function showEnd(): void {
 }
 // The links live once in index.html (page footer); the start dialog covers that footer.
 const legalLinks = (): string => [...document.querySelectorAll('.foot-legal a')].map((a) => a.outerHTML).join('');
-/** The landscape behind the start screen: the player's own region, if there is a game to continue. */
-export const startRegion = (): RegionKey => (S.view ? biggestRegion(S.view, 'nd') : 'nd');
+/** The landscape behind the start screen: the player's own region, or the made-up one while that is nearly empty. */
+export function startRegion(): RegionKey {
+  const r = S.view ? biggestRegion(S.view, 'nd') : 'nd';
+  return isBusy(S.view?.sites.filter((x) => x.r === r) ?? []) ? r : 'nd';
+}
 export function showStart(canContinue: boolean, name = 'Deichwatt AG', years = GAME_YEARS): void {
   openModal(
     `<header class="hero"><span class="label">Ab 2026 · 5 oder 10 Jahre Energiewende</span><h2>${LOGO}Wattmogul</h2><p>Vier Konzerne, vier Regionen: pachten, genehmigen, bauen, ans Netz – und der Konkurrenz ab und zu eine Klage an den Hals hängen.</p></header><div class="startcard">

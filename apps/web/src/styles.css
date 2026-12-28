@@ -2868,7 +2868,7 @@ body.desk .app {
 }
 .office > .pad {
   position: absolute;
-  left: 2%;
+  left: 0.8%;
   bottom: 3%;
   width: 18.5%;
   padding-inline: 1cqw 0.8cqw;
