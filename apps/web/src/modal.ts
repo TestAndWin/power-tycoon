@@ -8,14 +8,16 @@ export let modalLocked = false;
 /**
  * Opens the dialog with `html`. A `minigame` dialog has one fixed frame for all minigames (width, minimum
  * height, top edge), so a flow of several minigames does not jump; a following minigame replaces the content
- * of the open dialog. A `backdrop` region fills the screen behind the dialog (start screen).
+ * of the open dialog. A `backdrop` region fills the screen behind the dialog (start screen). `cls` is an extra
+ * class: the look of a minigame or the final report.
  */
 export function openModal(
   html: string,
-  o: { wide?: boolean; locked?: boolean; minigame?: boolean; backdrop?: RegionKey } = {},
+  o: { wide?: boolean; locked?: boolean; minigame?: boolean; backdrop?: RegionKey; cls?: string } = {},
 ): void {
   const c = $('#mcard')!;
-  c.className = 'mcard' + (o.wide || o.minigame ? ' wide' : '') + (o.minigame ? ' mg' : '');
+  c.className =
+    'mcard' + (o.wide || o.minigame ? ' wide' : '') + (o.minigame ? ' mg' : '') + (o.cls ? ' ' + o.cls : '');
   c.innerHTML = html;
   const m = $('#modal')!;
   setBackdrop(m, o.backdrop);

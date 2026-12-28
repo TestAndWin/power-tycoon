@@ -4,13 +4,12 @@ import {
   GAME_YEARS,
   isConfrontation,
   rivalProfile,
-  type PlayerView,
   type QuarterReport,
   type RegionKey,
   type RivalActionLog,
   type SiteView,
 } from '@power-tycoon/engine';
-import { esc, eur, money, mwh, qStr, tons } from '../format.js';
+import { esc, eur, money, mwh, qStr, quarterLabel, tons } from '../format.js';
 import { openModal } from '../modal.js';
 import { playerColor } from '../players.js';
 import { SND } from '../sound.js';
@@ -27,7 +26,9 @@ import {
   DUEL_HINT,
 } from '../texts.js';
 import { disabledUnless, LOGO, optionFor, V } from './common.js';
+import { drawChart } from './chart.js';
 import { assistantPortrait, crest, execPortrait, portrait } from './companies.js';
+import { carsText, climateBonus, turningPoints } from './final.js';
 import { biggestRegion } from './moments.js';
 import { byRank } from './rivals.js';
 
@@ -100,10 +101,7 @@ function animateRivals(): void {
     setTimeout(() => li.classList.remove('hidden-rv'), 250 + i * 280);
   });
 }
-/** The climate bonus a player got at the end of the game (from the news). */
-const climateBonus = (v: PlayerView, pid: number): number =>
-  v.news.reduce((s, n) => s + (n.event.type === 'climateBonus' && n.event.playerId === pid ? n.event.amount : 0), 0);
-
+/** The final report: result, net worth over the years with the player's turning points, ranking and CO₂. */
 export function showEnd(): void {
   const v = V();
   const reason =
@@ -112,12 +110,28 @@ export function showEnd(): void {
       monopoly: 'Alle Konkurrenten sind insolvent!',
       bankrupt: 'Dein Konzern ist insolvent.',
     }[v.over as string] ?? '';
-  const rank = v.players.slice().sort(byRank);
-  const won = v.over !== 'bankrupt' && rank[0]!.human;
-  openModal(`<h2>${won ? 'Du führst die Energiewende an!' : 'Spielende'}</h2><p class="muted" style="margin:0">${reason} Du hast ${tons(v.me.co2)} CO₂ vermieden. Der Klimabonus von ${v.constants.co2Bonus} € je Tonne ist im Vermögen enthalten.</p>
-    <div class="tw"><table class="t"><thead><tr><th>#</th><th>Konzern</th><th class="r">Vermögen</th><th class="r">CO₂ vermieden</th><th class="r">Klimabonus</th></tr></thead><tbody>
-    ${rank.map((p, i) => `<tr><td class="num">${i + 1}</td><td><span class="row" style="flex-wrap:nowrap">${crest(p.id, 22)}${esc(p.name)}</span></td><td class="r num">${p.out ? 'insolvent' : money(p.worth, true)}</td><td class="r num">${tons(p.co2)}</td><td class="r num">${climateBonus(v, p.id) ? money(climateBonus(v, p.id), true) : '–'}</td></tr>`).join('')}</tbody></table></div>
-    <div class="foot"><button class="btn" data-act="closeModal">Endstand ansehen</button><button class="btn primary" data-act="newGameDlg">Neues Spiel</button></div>`);
+  const rank = v.players.slice().sort(byRank),
+    broke = v.over === 'bankrupt',
+    won = !broke && rank[0]!.human,
+    P = v.players[v.playerId]!,
+    points = turningPoints(v),
+    bonus = (id: number) => climateBonus(v, id);
+  const cards = rank
+    .map(
+      (p, i) =>
+        `<li style="--oc:var(--c${p.id})"><span class="muted small">${i + 1}. Platz</span><b>${crest(p.id, 20)}<span>${esc(p.name)}</span></b><span class="mono">${p.out ? 'insolvent' : money(p.worth, true)}</span><small>${tons(p.co2)} CO₂${bonus(p.id) ? ` · Bonus ${money(bonus(p.id), true)}` : ''}</small></li>`,
+    )
+    .join('');
+  openModal(
+    `<header class="finhead ${won ? '' : broke ? 'lost' : 'plain'}"><div><span class="label">Abschlussbericht ${v.startYear}–${v.endYear - 1}</span><h2>${won ? 'Du führst die Energiewende an!' : 'Spielende'}</h2><p>${reason} ${broke ? '' : `${esc(P.name)} landet auf Platz ${rank.indexOf(P) + 1} von ${rank.length}.`}</p></div><b class="mono">${broke ? 'insolvent' : money(P.worth, true)}</b></header>
+    <div class="fingrid"><section><h3>Vermögen der Konzerne</h3><div class="chart" data-chart="worth" data-marks="${JSON.stringify(points.map((p) => p.i))}"></div></section>
+    ${points.length ? `<section><h3>Deine Wendepunkte</h3><ol class="turning">${points.map((p, k) => `<li class="${p.kind}"><i aria-hidden="true">${k + 1}</i><span><small>${quarterLabel(v.startYear, p.i)}</small>${esc(p.text)}</span></li>`).join('')}</ol></section>` : ''}</div>
+    <ol class="finrank">${cards}</ol>
+    ${v.me.co2 >= 100 ? `<div class="finco2"><b class="mono">${tons(v.me.co2)} CO₂</b><span>hast du vermieden. ${carsText(v.me.co2)}${bonus(v.playerId) ? ` Dafür gab es ${v.constants.co2Bonus} € Klimabonus je Tonne, er ist im Vermögen enthalten.` : ''}</span></div>` : ''}
+    <div class="foot"><button class="btn" data-act="closeModal">Endstand ansehen</button><button class="btn primary" data-act="newGameDlg">Neues Spiel</button></div>`,
+    { cls: 'final' },
+  );
+  document.querySelectorAll<HTMLElement>('#mcard [data-chart]').forEach(drawChart);
 }
 // The links live once in index.html (page footer); the start dialog covers that footer.
 const legalLinks = (): string => [...document.querySelectorAll('.foot-legal a')].map((a) => a.outerHTML).join('');

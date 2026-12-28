@@ -24,6 +24,7 @@ import {
 import { btn, optionFor, V } from './common.js';
 import { crest, execPortrait } from './companies.js';
 import { byRank } from './rivals.js';
+import { trophy } from './trophies.js';
 
 function member(d: Department): string {
   const v = V(),
@@ -96,8 +97,7 @@ export function vBoard(): string {
 
 const CUP =
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z M7 5H4a3 3 0 0 0 3 4 M17 5h3a3 3 0 0 1-3 4 M12 13v4 M9 17h6v3H9z" fill="none" stroke="#2a2016" stroke-width="2" stroke-linejoin="round"/></svg>';
-const medal = (cls: string, size = 40) =>
-  `<span class="medal ${cls}" style="width:${size}px;height:${size}px">${CUP}</span>`;
+const cup = `<span class="medal">${CUP}</span>`;
 
 export function vAwards(): string {
   const v = V();
@@ -107,7 +107,7 @@ export function vAwards(): string {
       const a = v.me.awards.find((x) => x.key === k),
         T = AWARD_TEXT[k];
       if (a)
-        return `<div class="award">${medal(a.gold ? '' : 'silver')}<div><b>${T.name}</b><small>${T.cond}</small><small>${a.gold ? 'Gold – als Erste' : 'Silber'} · ${turnStr(v.startYear, a.turn - 1)}</small></div></div>`;
+        return `<div class="award">${trophy(k, a.gold ? 'gold' : 'silver')}<div class="plaque"><b>${T.name}</b><small>${T.cond}</small><small>${a.gold ? 'Gold – als Erste' : 'Silber'} · ${turnStr(v.startYear, a.turn - 1)}</small></div></div>`;
       const goal = Math.max(1, AWARDS[k].goal),
         have = v.me.awardProgress[k],
         pct = Math.min(100, Math.round((have / goal) * 100));
@@ -115,7 +115,7 @@ export function vAwards(): string {
         goal > 1
           ? `<small>${have.toLocaleString('de-DE')} von ${goal.toLocaleString('de-DE')}</small><div class="prog"><i style="width:${pct}%"></i></div>`
           : '<small>noch nicht erreicht</small>';
-      return `<div class="award open">${medal('none')}<div><b>${T.name}</b><small>${T.cond}</small>${prog}</div></div>`;
+      return `<div class="award open">${trophy(k, null)}<div class="plaque"><b>${T.name}</b><small>${T.cond}</small>${prog}</div></div>`;
     })
     .join('');
   // the race for this year's cup: growth since the start of the year
@@ -134,7 +134,7 @@ export function vAwards(): string {
     <div class="bars">${race.map(({ p, g }) => `<div class="bar"><span>${crest(p.id, 20)} ${esc(p.human ? 'Du' : p.name)}</span><i style="width:${Math.max(2, (Math.abs(g) / top) * 100)}%;background:var(--c${p.id})"></i><span class="mono ${g < 0 ? 'down' : ''}">${g < 0 ? '−' : '+'}${money(Math.abs(g), true)}</span></div>`).join('')}</div></section>
   <section class="panel"><h3 style="margin-bottom:8px">Jahrespokale</h3>${
     cups.length
-      ? `<ul class="list">${cups.map((c) => `<li>${medal('', 30)}<span><b>${c.year}</b> · ${esc(c.p.name)}</span></li>`).join('')}</ul>`
+      ? `<ul class="list">${cups.map((c) => `<li>${cup}<span><b>${c.year}</b> · ${esc(c.p.name)}</span></li>`).join('')}</ul>`
       : '<p class="muted" style="margin:0">Der erste Pokal wird zum Jahreswechsel vergeben.</p>'
   }
     <h3 style="margin:14px 0 8px">Auszeichnungen der Konkurrenz</h3><ul class="list">${others

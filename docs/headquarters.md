@@ -78,7 +78,8 @@ header, the board messages and the documents look the same as on desktop.
 - **Board members** with portrait (same style as the CEO portraits), name and department. They replace the
   "Handlungsbedarf" list: each open task is said by the responsible person
   ("Die Genehmigung für Nordsee 3 ist durch – soll ich den Bau starten?") with the button right in the
-  speech bubble.
+  speech bubble. The open tasks stand on a **notepad** on the desk (`notepad()`: urgent ones first, what was done
+  in this quarter crossed out); only one bubble is shown, above the phone.
 - **Rival CEOs** call on the phone: after a lobby trick against the player that was traced, after winning
   a cable duel, when they overtake the player in rank. Texts per persona (`AI_DEF`) in `texts.ts`; the
   engine only emits the events it emits today.
@@ -142,6 +143,7 @@ the portrait wall / rival folder.
 
 ### 3d. Awards and the annual cup
 
+The awards folder is a showcase with a trophy of its own per award (`ui/trophies.ts`), the open ones as shadows.
 Trophies on the shelf stand for **awards**. They are recognition only, without effect on the rules, so they
 need no balancing. Every company can win each award once; the first company to reach it gets the gold
 version, later ones silver. Awards are checked at the end of a quarter (new step after the history step);

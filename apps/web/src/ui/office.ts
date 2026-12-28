@@ -1,7 +1,7 @@
 /**
  * The office (phase 8): the main view on desktop. The canvas scene shows the company; clicking an object zooms
- * into it and shows its area (see `devices.ts`). Board members speak about open tasks in speech bubbles, rival
- * CEOs call on the phone.
+ * into it and shows its area (see `devices.ts`). The open tasks stand on a notepad; one speech bubble at a time
+ * tells what is most urgent: a rival CEO or a decision on the phone, else a task.
  */
 import { operating, REGION_KEYS, type Department, type RegionKey } from '@power-tycoon/engine';
 import { esc } from '../format.js';
@@ -30,6 +30,7 @@ import {
   REGION_TEXT,
   RIVAL_TEXT,
   siteName,
+  TODO_TEXT,
 } from '../texts.js';
 import { btn, optionFor, siteStatus, todo, V } from './common.js';
 import { assistantPortrait, execPortrait, portrait, portraitSvg } from './companies.js';
@@ -94,8 +95,8 @@ function officeData(): OfficeData {
   };
 }
 
-/** The office scene with its hotspots (buttons laid over the canvas). */
-export function officeScene(): string {
+/** The office scene with its hotspots (buttons laid over the canvas) and `extra` things on the desk. */
+export function officeScene(extra = ''): string {
   const v = V(),
     n = todo().length;
   const hot = (
@@ -128,7 +129,7 @@ export function officeScene(): string {
     hot('lamp', '', 'Licht an/aus', LAMP_HOTSPOT, true) +
     hot('plant', '', 'Zimmerpflanze', PLANT_HOTSPOT) +
     hot('coffee', '', 'Kaffeetasse', MUG_HOTSPOT, true);
-  return `<div class="office"><canvas data-office aria-label="Das Büro des Vorstandsvorsitzes" role="img"></canvas>${hots}</div>`;
+  return `<div class="office"><canvas data-office aria-label="Das Büro des Vorstandsvorsitzes" role="img"></canvas>${hots}${extra}</div>`;
 }
 
 /** Starts or updates the office animation after a render. */
@@ -246,22 +247,65 @@ function bubbles(): Bubble[] {
   return out;
 }
 
-/** The speech bubbles of the board (at most `max`, the rest as a link to the sites). */
-export function boardTalk(max = 3): string {
-  const all = bubbles(),
-    more = all.length - max;
-  return `<div class="talk" aria-live="polite">${all
+/** The most urgent speech bubbles (at most `max`); all tasks are on the notepad. */
+export function boardTalk(max = 1): string {
+  return `<div class="talk" aria-live="polite">${bubbles()
     .slice(0, max)
     .map(
       (b) =>
         `<div class="say ${b.cls ?? ''}">${b.face}<div><div class="who">${b.who}</div><p>${b.text}</p><div class="row">${b.buttons}</div></div></div>`,
     )
-    .join(
-      '',
-    )}${more > 0 ? `<button class="linkish more" data-act="tab" data-v="sites">+ ${more} weitere Aufgabe${more > 1 ? 'n' : ''}</button>` : ''}</div>`;
+    .join('')}</div>`;
 }
 
-/** Desktop main view: the office, the board talking over its left side. */
+/* ---------- notepad ---------- */
+
+/** Rows on the notepad; more tasks are only counted. */
+const PAD_ROWS = 5;
+/** Tasks seen in this quarter: those that are gone since were done and stay on the pad, crossed out. */
+let seen = { key: '', tasks: new Map<string, string>() };
+
+/** The notepad with the open tasks, the urgent ones first. Every line opens the site's file. */
+export function notepad(): string {
+  const v = V();
+  if (v.over) return '';
+  const key = `${S.game?.gameId}:${v.turn}`;
+  if (seen.key !== key) seen = { key, tasks: new Map() };
+  const open = todo()
+    .map(({ x }) => {
+      const { code, k } = siteStatus(x);
+      return { id: x.id, key: `${x.id}:${code}`, name: siteName(x), text: TODO_TEXT[code]!, bad: k === 'bad' };
+    })
+    .sort((a, b) => +b.bad - +a.bad);
+  const now = new Set(open.map((t) => t.key));
+  // a sold site is no task that was done
+  const done = [...seen.tasks].filter(
+    ([k]) => !now.has(k) && v.sites.find((x) => x.id === k.split(':')[0])?.owner === v.playerId,
+  );
+  for (const t of open) seen.tasks.set(t.key, `${t.name} ${t.text}`);
+  const seats = v.me.seats - v.me.board.length;
+  const rows = open
+    .slice(0, PAD_ROWS)
+    .map(
+      (t) =>
+        `<button class="${t.bad ? 'bad' : ''}" data-act="goSite" data-v="${t.id}"><i aria-hidden="true"></i><span><b>${t.name}</b> ${t.text}</span></button>`,
+    );
+  if (open.length > PAD_ROWS)
+    rows.push(
+      `<button data-act="tab" data-v="sites"><i class="none"></i><span>+ ${open.length - PAD_ROWS} weitere</span></button>`,
+    );
+  else if (seats > 0 && open.length < PAD_ROWS)
+    rows.push(
+      '<button data-act="tab" data-v="board"><i aria-hidden="true"></i><span><b>Vorstand</b> Platz besetzen</span></button>',
+    );
+  const crossed = done
+    .slice(-Math.max(0, PAD_ROWS - rows.length))
+    .map(([, text]) => `<p class="done"><i aria-hidden="true">✓</i><span>${text}</span></p>`);
+  if (rows.length >= PAD_ROWS) crossed.length = 0;
+  return `<section class="pad" aria-label="Notizblock"><h3>Zu tun${open.length ? `<span>${open.length}</span>` : ''}</h3>${rows.join('') || '<p>Alles erledigt.</p>'}${crossed.join('')}</section>`;
+}
+
+/** Desktop main view: the office with the notepad on the desk and a speech bubble above the phone. */
 export function vOffice(): string {
-  return `<div class="office-wrap">${officeScene()}${boardTalk()}</div>`;
+  return `<div class="office-wrap">${officeScene(notepad() + boardTalk())}</div>`;
 }

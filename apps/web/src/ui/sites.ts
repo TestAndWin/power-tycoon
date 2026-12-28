@@ -30,9 +30,10 @@ import {
   siteQuality,
   SIZE_NAME,
   sizeSuffix,
+  TODO_TEXT,
 } from '../texts.js';
 import { crest } from './companies.js';
-import { btn, disabledUnless, fundsHint, shortName, siteOptions, siteStatus, todo, V } from './common.js';
+import { btn, disabledUnless, fundsHint, help, shortName, siteOptions, siteStatus, todo, V } from './common.js';
 
 function gridBar(r: RegionKey): string {
   const g = V().grid[r],
@@ -159,13 +160,54 @@ function buildHint(x: SiteView): string {
   return `<p class="hint">Montage gelingt mit ${pct(v.autoOdds.rotor, 0)} (Minispiele ausgewürfelt) – sonst kostet ein weiterer Versuch ${money(costsFor(v, x.size)[x.type].retry, true)}.</p>`;
 }
 
+/** How good a surveyed plot is within the usual range of its region (0..1, more on exceptional plots). */
+function plotRating(x: SiteView): number {
+  const R = REGIONS[x.r],
+    share = (val: number | null, range?: readonly number[]) =>
+      val == null || !range ? 0 : (val - range[0]!) / (range[1]! - range[0]!);
+  return Math.max(share(x.wind, R.wind), share(x.sun, R.sun), x.hydro ? 1 : 0);
+}
+const stars = (rating: number): string => {
+  const n = rating >= 0.8 ? 3 : rating >= 0.45 ? 2 : 1;
+  return `<span class="stars" role="img" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}</span>`;
+};
+
+/** The side panel while no plot is selected: the region's open tasks and its best surveyed free plots. */
+function regionDesk(): string {
+  const v = V(),
+    r = UI.region;
+  const row = (x: SiteView, title: string, sub: string, cls = '') =>
+    `<button class="siterow" data-act="sel" data-v="${x.id}"><span class="no ${cls}">${siteName(x)}</span><span><b>${title}</b><small>${sub}</small></span><span class="go" aria-hidden="true">→</span></button>`;
+  const tasks = todo()
+    .filter((t) => t.x.r === r)
+    .map(({ x }) => ({ x, ...siteStatus(x) }))
+    .sort((a, b) => +(b.k === 'bad') - +(a.k === 'bad'))
+    .map(({ x, k, code }) => {
+      const text = TODO_TEXT[code]!;
+      return row(
+        x,
+        text[0]!.toUpperCase() + text.slice(1),
+        x.type ? `${PLANT_NAME[x.type]} · ${x.mw} MW` : 'gepachtet',
+        k === 'bad' ? 'bad' : '',
+      );
+    });
+  const plots = v.sites
+    .filter((x) => x.r === r && x.owner < 0 && x.surveyed)
+    .map((x) => ({ x, rating: plotRating(x) }))
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, 3)
+    .map(({ x, rating }) => row(x, `${siteQuality(x)} ${stars(rating)}`, `Pacht ${money(x.lease, true)}`));
+  return `<div class="stack">${tasks.length ? `<h3>Zu tun in ${REGION_TEXT[r].name}</h3><div class="siterows">${tasks.join('')}</div>` : `<h3>${REGION_TEXT[r].name}</h3><p class="muted flat">Hier ist gerade nichts zu tun. Tipp auf eine Fläche, um Details zu sehen.</p>`}
+    <h3>Beste freie Flächen</h3>${plots.length ? `<div class="siterows">${plots.join('')}</div>` : '<p class="muted flat">Noch keine freie Fläche mit Gutachten. Tipp auf eine Fläche und gib ein Ertragsgutachten in Auftrag.</p>'}
+    <p class="hint">Noch ${v.me.surveysLeft} von ${v.me.surveyLimit} Gutachten in diesem Quartal.</p>
+    ${help('Wie kommt eine Anlage ans Netz?', '1. Fläche pachten<br>2. Genehmigung beantragen (1–5 Quartale)<br>3. Bauen: Standortsuche und Montage<br>4. Ans Netz anschließen')}</div>`;
+}
+
 /** Facts and actions of the selected site. The actions are exactly the engine's options for it. */
 function detail(): string {
   const v = V();
   const x = v.sites.find((s) => s.id === UI.sel);
-  if (!x)
-    return `<h3>Standort wählen</h3><p class="muted">Tipp auf eine Fläche, um Details zu sehen.</p>
-    <dl class="facts"><dt>1. Pachten</dt><dd>Fläche sichern</dd><dt>2. Genehmigung</dt><dd>1–5 Quartale</dd><dt>3. Bauen</dt><dd>Standortsuche & Montage</dd><dt>4. Netz</dt><dd>Anschluss-Puzzle</dd></dl>`;
+  if (!x) return regionDesk();
   const s = siteStatus(x),
     own = x.owner >= 0,
     mine = x.owner === v.playerId;
@@ -317,7 +359,7 @@ function detail(): string {
         `<button class="btn" data-act="trickGo" data-v="${x.id}|${lt}"><span>Lobby-Aktion planen …</span></button>`,
       );
   }
-  return `${band}<div class="phead"><h3>${siteName(x)}</h3><span class="chip ${s.k}">${s.t}</span></div><dl class="facts">${f}</dl>${mine ? stamps(x) : ''}<div class="actions">${a.join('')}</div>`;
+  return `${band}<div class="phead"><h3>${siteName(x)}</h3><span class="chip ${s.k}">${s.t}</span></div><dl class="facts">${f}</dl>${mine ? stamps(x) : ''}<div class="actions">${a.join('')}</div><button class="linkish backlist" data-act="sel" data-v="">← Übersicht ${REGION_TEXT[x.r].name}</button>`;
 }
 
 /** The stamps on the papers of an own site: lease contract and the authority's decision. */

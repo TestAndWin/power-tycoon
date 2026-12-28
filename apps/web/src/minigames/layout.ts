@@ -3,8 +3,8 @@ import { clamp, rand, type Random, type SiteView } from '@power-tycoon/engine';
 import { openModal } from '../modal.js';
 import { SND } from '../sound.js';
 import { $ } from '../state.js';
-import { siteName } from '../texts.js';
-import { resultBox } from './common.js';
+import { PLANT_NAME, siteName } from '../texts.js';
+import { gameHead, resultBox } from './common.js';
 import { HOUSE, PANEL, SUBSTATION, TREES, TURBINE } from './icons.js';
 
 export type LayoutKind = 'solar' | 'onshore' | 'offshore';
@@ -146,13 +146,27 @@ export function miniLayout(x: SiteView, R: Random): Promise<number> {
           : `hsl(${100 + t * 40},${35 + t * 20}%,${78 - t * 38}%)`;
     };
     openModal(
-      `<h2>Standortsuche · ${siteName(x)}</h2>
-      <p class="muted" style="margin:0">${solar ? `Platziere ${N} Modulfelder. Kräftigere Farben bekommen mehr Sonne. Grüne Felder mit Bäumen liegen im Schatten, graue sind Schutzgebiet. Ein Modulfeld direkt südlich (unterhalb) eines anderen verschattet dieses.` : `Platziere ${N} Windräder. Dunkleres Grün bedeutet mehr Wind. Der Wind kommt von Westen (links): Hinter jeder Anlage entsteht ein Nachlauf, der die nächsten drei Felder rechts davon bremst.${off ? '' : ' Auf Siedlungen darf nicht gebaut werden.'}`} Jedes Feld Abstand zum Umspannwerk kostet ${Math.round(CABLE_LOSS * 100)} % Kabelverlust.</p>
+      `${gameHead(
+        'Bauplan',
+        `Standortsuche · ${siteName(x)}`,
+        `<span class="plate2">${x.type ? PLANT_NAME[x.type] : ''}<br>${x.mw} MW · Blatt 1</span>`,
+        solar
+          ? [
+              [String(N), `Setze ${N} Modulfelder dorthin, wo die Farbe kräftig ist.`],
+              ['↓', 'Lass das Feld direkt südlich frei, sonst liegt das Modulfeld im Schatten.'],
+              ['⚡', `Bleib nah am Umspannwerk: Jedes Feld Abstand kostet ${Math.round(CABLE_LOSS * 100)} %.`],
+            ]
+          : [
+              [String(N), `Setze ${N} Windräder auf dunkelgrüne Felder${off ? '' : ', nicht auf Siedlungen'}.`],
+              ['→', 'Halte rechts davon drei Felder frei, dort bremst der Nachlauf.'],
+              ['⚡', `Bleib nah am Umspannwerk: Jedes Feld Abstand kostet ${Math.round(CABLE_LOSS * 100)} %.`],
+            ],
+      )}
       <div class="hud"><span>${solar ? 'Süden ↓' : 'Wind → von Westen'}</span><span id="lScore">Wirkungsgrad –</span><span id="lCnt">0/${N}</span></div>
       <div class="laywrap ${solar ? 'sunny' : 'windy'}"><div class="lay" id="lay" style="grid-template-columns:repeat(${C},minmax(0,1fr))"></div></div>
       <div class="legend"><span><i class="lg" style="background:${col(0.75)}"></i>${solar ? 'wenig Sonne' : 'schwacher Wind'}</span><span><i class="lg" style="background:${col(1.1)}"></i>${solar ? 'viel Sonne' : 'starker Wind'}</span>${solar ? '<span><i class="lg" style="background:#7f9a7c"></i>Schatten</span>' : ''}${off ? '' : `<span><i class="lg block"></i>${solar ? 'Schutzgebiet' : 'Siedlung'}</span>`}${solar ? '' : '<span><i class="lg wakeL"></i>Nachlauf</span>'}<span><i class="lg sub"></i>Umspannwerk</span></div>
       <div class="foot"><button class="btn primary big" id="lOk" disabled>Layout übernehmen</button></div>`,
-      { locked: true, minigame: true },
+      { locked: true, minigame: true, cls: 'dark plan' },
     );
     const lay = $('#lay')!;
     const icon = (t: LayoutCell) =>

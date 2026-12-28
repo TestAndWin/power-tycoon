@@ -3,7 +3,7 @@ import { clamp, gauss, pick, rand, type Random, type SiteView } from '@power-tyc
 import { openModal } from '../modal.js';
 import { $ } from '../state.js';
 import { siteName } from '../texts.js';
-import { animate, finishAnimated, listenKeys, setupCanvas } from './common.js';
+import { animate, finishAnimated, gameHead, listenKeys, setupCanvas } from './common.js';
 
 const W = 640,
   H = 280;
@@ -100,13 +100,21 @@ function drawTrace(ctx: CanvasRenderingContext2D, m: FrequencyControl): void {
 export function miniFreq(x: SiteView, R: Random): Promise<boolean> {
   return new Promise((res) => {
     openModal(
-      `<h2>Netz stabilisieren · ${siteName(x)}</h2>
-      <p class="muted" style="margin:0">Nach der Störung schwankt das Netz. Halte die Frequenz nahe 50 Hz, indem du die Einspeisung mit ← → oder den Tasten regelst. Sammle ${NEED} Sekunden im grünen Band. Fällt die Frequenz unter 49,1 Hz oder steigt über 50,9 Hz, gibt es einen Blackout.</p>
+      `${gameHead(
+        'Leitwarte',
+        `Netz stabilisieren · ${siteName(x)}`,
+        '<span class="lamps" id="fL" data-state="ok"><span><i></i>Stabil</span><span><i></i>Warnung</span><span><i></i>Blackout</span></span>',
+        [
+          ['±', 'Regle die Einspeisung mit ← → oder den Tasten unten.'],
+          ['50', `Halte die Linie im grünen Band, zusammen ${NEED} Sekunden lang.`],
+          ['!', 'Unter 49,1 Hz oder über 50,9 Hz gibt es einen Blackout.'],
+        ],
+      )}
       <div class="hud"><span id="fS">Stabil 0/${NEED} s</span><span id="fT">${LIMIT} s</span></div>
       <div class="timebar"><i id="fBar" style="width:0%;background:var(--good)"></i></div>
       <div class="game-wrap wide"><canvas id="mg"></canvas></div>
       <div class="row" style="justify-content:center" id="mgCtl"><button class="btn big" id="fDn">− Leistung</button><button class="btn primary big" id="fGo">Start</button><button class="btn big" id="fUp">+ Leistung</button></div>`,
-      { locked: true, minigame: true },
+      { locked: true, minigame: true, cls: 'dark control' },
     );
     const ctx = setupCanvas($<HTMLCanvasElement>('#mg')!, W, H);
     const m = new FrequencyControl(R);
@@ -115,7 +123,7 @@ export function miniFreq(x: SiteView, R: Random): Promise<boolean> {
       m.run = true;
       const b = $<HTMLButtonElement>('#fGo')!;
       b.disabled = true;
-      b.textContent = 'Läuft …';
+      b.textContent = 'Läuft';
       loop.resetClock();
     };
     const unlisten = listenKeys({
@@ -169,6 +177,8 @@ export function miniFreq(x: SiteView, R: Random): Promise<boolean> {
         $('#fS')!.textContent = 'Stabil ' + Math.floor(m.ok) + '/' + NEED + ' s';
         $('#fT')!.textContent = Math.ceil(LIMIT - m.t) + ' s';
         $('#fBar')!.style.width = Math.min(100, (m.ok / NEED) * 100) + '%';
+        const off = Math.abs(m.f - 50);
+        $('#fL')!.dataset.state = outcome === 'blackout' ? 'out' : off > 0.5 ? 'warn' : 'ok';
         if (outcome) finish(outcome === 'stable');
       }
       drawTrace(ctx, m);

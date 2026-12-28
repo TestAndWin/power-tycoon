@@ -7,7 +7,7 @@ import { openModal } from '../modal.js';
 import { SND } from '../sound.js';
 import { $ } from '../state.js';
 import { siteName } from '../texts.js';
-import { resultBox } from './common.js';
+import { gameHead, resultBox } from './common.js';
 
 export type SlotPlan = 'idle' | 'charge' | 'discharge';
 
@@ -116,13 +116,21 @@ export function miniStorage(x: SiteView, R: Random): Promise<number> {
     const m = new StorageSchedule(eta, x.r, R);
     const top = Math.max(...m.prices);
     openModal(
-      `<h2>Fahrplan · ${siteName(x)}</h2>
-      <p class="muted" style="margin:0">Stell die Steuerung deines ${x.type === 'pump' ? 'Pumpspeichers' : 'Batteriespeichers'} ein. Klick auf einen Zeitblock: Kaufen, Verkaufen, Pause. Beim Kaufen lädt der Speicher Strom aus dem Netz, beim Verkaufen speist er ihn wieder ein. Er fasst ${STORE_CAP} Ladungen und startet leer. Kauf, wenn Strom billig ist, und verkauf, wenn er teuer ist. Beim Verkaufen kommen nur ${Math.round(eta * 100)} % zurück.</p>
+      `${gameHead(
+        'Schaltpult',
+        `Fahrplan · ${siteName(x)}`,
+        `<span class="plate2">${x.type === 'pump' ? 'Pumpspeicher' : 'Batteriespeicher'}<br>${x.mw} MW</span>`,
+        [
+          ['1', 'Klick auf einen Zeitblock wechselt: kaufen, verkaufen, Pause.'],
+          ['€', `Kauf billig, verkauf teuer. Nur ${Math.round(eta * 100)} % des Stroms kommen zurück.`],
+          [String(STORE_CAP), `Mehr als ${STORE_CAP} Ladungen passen nicht hinein. Der Speicher startet leer.`],
+        ],
+      )}
       <div class="hud"><span id="sProfit">Gewinn 0 €/MWh</span><span id="sScore">Wirkungsgrad –</span></div>
       <div class="sched" id="sched"></div>
       <div class="legend"><span><i class="lg chg"></i>▲ Kaufen (laden)</span><span><i class="lg dis"></i>▼ Verkaufen (entladen)</span><span><i class="lg soc"></i>Füllstand</span><span>Zahlen: Preis in €/MWh, Uhrzeit</span></div>
       <div class="foot"><button class="btn primary big" id="sOk" disabled>Fahrplan übernehmen</button></div>`,
-      { locked: true, minigame: true },
+      { locked: true, minigame: true, cls: 'dark desk' },
     );
     const box = $('#sched')!;
     function draw(): void {

@@ -2821,13 +2821,129 @@ body.desk .app {
   flex-direction: column;
   gap: 8px;
 }
-.office-wrap > .talk {
+/* above the phone on the desk (the phone's upper edge lies 240 units above the lower edge of the office) */
+.office > .talk {
   position: absolute;
-  left: 1.4%;
-  bottom: 2.4%;
-  width: 26%;
-  gap: 0.7cqw;
-  font-size: clamp(11px, 0.92cqw, 14px);
+  right: 4.5%;
+  bottom: calc(100% * 262 / var(--vh, 1000));
+  width: 24%;
+  font-size: clamp(11px, 0.95cqw, 14px);
+}
+.office > .talk .say {
+  position: relative;
+}
+.office > .talk .say::after {
+  content: '';
+  position: absolute;
+  right: 38%;
+  bottom: -10px;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  border: solid var(--edge);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.office > .talk .say.call::after {
+  border-color: var(--accent);
+}
+.office > .talk .say.quiet::after {
+  display: none;
+}
+
+/* the notepad with the open tasks: on the desk left of the lamp and the newspaper, on the phone below */
+.pad {
+  --row: 2.1em;
+  position: relative;
+  padding: 26px 14px 10px 16px;
+  border: 2.5px solid var(--edge);
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 12px 10px, #fff8d8 0 4px, transparent 4.5px) 0 0/24px 20px repeat-x,
+    linear-gradient(var(--bad) 0 20px, var(--edge) 20px 22px, transparent 22px),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--row) - 1px), rgba(47, 91, 211, 0.18) 0 var(--row)) 0 26px,
+    #fff8d8;
+  box-shadow: 4px 5px 0 rgba(42, 32, 22, 0.35);
+  line-height: var(--row);
+}
+.office > .pad {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  width: 18.5%;
+  padding-inline: 1cqw 0.8cqw;
+  transform: rotate(-2deg);
+  font-size: clamp(11px, 0.95cqw, 14px);
+}
+/* on a narrow window the text needs more of the desk, the lamp keeps its distance */
+@media (max-width: 1100px) {
+  .office > .pad {
+    left: 0.6%;
+    width: 198px;
+  }
+}
+.pad h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.1em;
+  line-height: calc(var(--row) / 1.1);
+}
+.pad h3 span {
+  color: var(--bad);
+  font-family: var(--mono);
+}
+.pad p,
+.pad button {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+.pad button {
+  cursor: pointer;
+}
+.pad button:hover span {
+  text-decoration: underline;
+}
+.pad button.bad b {
+  color: var(--bad);
+}
+.pad button > span,
+.pad p > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pad i {
+  flex: none;
+  align-self: center;
+  width: 1.15em;
+  height: 1.15em;
+  border: 2px solid var(--edge);
+  border-radius: 2px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 0.9em;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--good);
+}
+.pad i.none {
+  visibility: hidden;
+}
+.pad .done span {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 .say {
   display: grid;
@@ -2882,14 +2998,6 @@ body.desk .app {
 .say .portrait {
   width: 40px;
   height: 40px;
-}
-.talk .more {
-  align-self: flex-start;
-  font-size: 0.9em;
-  background: var(--surface);
-  padding: 2px 8px;
-  border-radius: var(--r-s);
-  border: 2px solid var(--edge);
 }
 .btn.small {
   padding: 4px 9px;
@@ -3473,47 +3581,79 @@ body.zoom #view {
 /* ---------- awards ---------- */
 .awards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 2px solid var(--edge);
+  border-radius: var(--r-s);
+  overflow: hidden;
 }
+/* a trophy in the showcase on its wooden board, the brass plate below */
 .award {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-  align-items: start;
-  background: var(--surface);
-  border: 2px solid var(--edge);
-  border-radius: var(--r-m);
-  padding: 10px 12px;
-  box-shadow: var(--shadow-sm);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  background: linear-gradient(180deg, #4a2e1a, #6b4527);
 }
-.award.open {
-  background: transparent;
-  border-style: dashed;
-  box-shadow: none;
-}
-.award b {
+.trophy {
   display: block;
+  width: min(140px, 80%);
+  margin: 16px auto 0;
+  filter: drop-shadow(0 5px 3px rgba(0, 0, 0, 0.45));
 }
-.award small {
+.trophy.none {
+  filter: brightness(0) opacity(0.38);
+}
+.plaque {
+  padding: 26px 8px 14px;
+  text-align: center;
+  background:
+    linear-gradient(180deg, #b57b45, #8a5a2e) 0 0/100% 16px no-repeat,
+    #7a4d26;
+  border-top: 2px solid var(--edge);
+}
+.plaque > * {
   display: block;
+  padding: 0 4px;
+  overflow-wrap: anywhere;
+  background: #f0cf7c;
+  border: solid var(--edge);
+  border-width: 0 2px;
+}
+.plaque > :first-child {
+  padding-top: 5px;
+  border-top-width: 2px;
+  border-radius: var(--r-s) var(--r-s) 0 0;
+}
+.plaque > :nth-last-child(1 of small) {
+  padding-bottom: 6px;
+  border-bottom-width: 2px;
+  border-radius: 0 0 var(--r-s) var(--r-s);
+}
+.award.open .plaque > :not(.prog) {
+  background: #dccba8;
+}
+.plaque small {
   font-size: var(--fs-s);
-  color: var(--muted);
+}
+.plaque .prog {
+  padding: 0;
+  background: #fff;
+  border-width: 1.5px;
+  border-radius: var(--r-s);
+}
+@media (max-width: 620px) {
+  .awards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .medal {
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 2.5px solid var(--edge);
   display: grid;
   place-items: center;
   background: #e2b13c;
   flex: none;
-}
-.medal.silver {
-  background: #c9cdd3;
-}
-.medal.none {
-  background: #efe6d2;
-  border-style: dashed;
 }
 .prog {
   height: 8px;
@@ -3770,6 +3910,375 @@ body.zoom #view {
   margin: 0;
   font-size: var(--fs-m);
   line-height: 1.4;
+}
+
+/* head and rules of a minigame */
+.mghead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.plate2 {
+  border: 2px solid currentColor;
+  padding: 5px 11px;
+  font: 600 var(--fs-s) / 1.5 var(--mono);
+  text-align: right;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  line-height: 1.3;
+}
+.steps i {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-l);
+  font-style: normal;
+  font-weight: 800;
+}
+@media (max-width: 620px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps i {
+    width: 28px;
+    height: 28px;
+    font-size: var(--fs-s);
+  }
+}
+
+/* each minigame is its own object: blueprint, trench plan, control room, switch desk, building site */
+.mcard.dark {
+  --ink: #fff;
+  --muted: #cfe0f5;
+  color: var(--ink);
+}
+.mcard.dark :is(.btn, .mgresult, .legend, .sched, .duelbar, .laywrap, .cablegrid) {
+  --ink: #2a2016;
+  --muted: #76664f;
+  color: var(--ink);
+}
+.mcard.dark .btn.primary:not(:disabled) {
+  color: var(--edge);
+}
+.mcard.plan {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px) 0 0/24px 24px,
+    #1f4e8c;
+}
+.mcard.trench {
+  --muted: #e6d6bd;
+  background: repeating-linear-gradient(172deg, transparent 0 34px, rgba(0, 0, 0, 0.13) 34px 37px), #6b4a2e;
+}
+.mcard.control,
+.mcard.desk {
+  --muted: #b4c2bc;
+  background: linear-gradient(180deg, #39434a, #232a2f);
+}
+.mcard.desk {
+  background:
+    radial-gradient(circle at 14px 14px, #10161a 0 2px, #8b9a97 2px 5px, transparent 5.5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #10161a 0 2px, #8b9a97 2px 5px, transparent 5.5px),
+    linear-gradient(180deg, #2f5a55, #1d3b38);
+}
+.mcard.control .hud {
+  padding: 7px 14px;
+  border: 2px solid #000;
+  border-radius: var(--r-s);
+  background: #0c1210;
+  color: #7fe09a;
+}
+.mcard.control .game-wrap {
+  border: 6px solid #10161a;
+  box-shadow: 0 0 0 2px #55636b;
+}
+.mcard.control #mgCtl {
+  align-items: center;
+  gap: 18px;
+}
+.mcard.control #fGo {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border-radius: 50%;
+}
+.mcard.crane {
+  padding-top: 34px;
+  background:
+    repeating-linear-gradient(-45deg, var(--edge) 0 14px, var(--gold) 14px 28px) 0 0/100% 14px no-repeat,
+    var(--grain),
+    var(--surface);
+}
+.lamps {
+  display: flex;
+  gap: 14px;
+  font: 600 var(--fs-s) var(--mono);
+}
+.lamps span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.lamps i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #0d1114;
+  border-radius: 50%;
+  background: #4a5358;
+}
+.lamps[data-state='ok'] :nth-child(1) > i {
+  background: #61e07f;
+  box-shadow: 0 0 10px #61e07f;
+}
+.lamps[data-state='warn'] :nth-child(2) > i {
+  background: #ffc44d;
+  box-shadow: 0 0 10px #ffc44d;
+}
+.lamps[data-state='out'] :nth-child(3) > i {
+  background: #ff6a55;
+  box-shadow: 0 0 10px #ff6a55;
+}
+
+/* ---------- final report ---------- */
+.mcard.final {
+  max-width: 1060px;
+  overflow: hidden;
+}
+.finhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: -22px -22px 0;
+  padding: 20px 24px;
+  border-bottom: 2px solid var(--edge);
+  background: linear-gradient(120deg, #17386e, #2f5bd3);
+  color: #fff;
+}
+.finhead.plain {
+  background: linear-gradient(120deg, #2c3a44, #4f6472);
+}
+.finhead.lost {
+  background: linear-gradient(120deg, #571a12, #a83425);
+}
+.finhead .label {
+  color: #dbe6f8;
+}
+.finhead p {
+  margin: 4px 0 0;
+}
+.finhead > b {
+  font-size: var(--fs-xxl);
+  color: #ffd36b;
+}
+.fingrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px 22px;
+}
+.fingrid h3 {
+  margin-bottom: 8px;
+}
+.fingrid > :only-child {
+  grid-column: 1 / -1;
+}
+.chart .mark {
+  fill: var(--gold);
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.chart .markno {
+  fill: var(--edge);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  pointer-events: none;
+}
+.turning {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.turning li {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+}
+.turning i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  font-size: var(--fs-s);
+  font-style: normal;
+  font-weight: 800;
+}
+.turning .good i {
+  background: #9ed58f;
+}
+.turning .bad i {
+  background: #f3a090;
+}
+.turning small {
+  display: block;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.finrank {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finrank li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 2px solid var(--edge);
+  border-top: 6px solid var(--oc);
+  border-radius: var(--r-m);
+  background: var(--surface2);
+}
+.finrank b {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.finrank .mono {
+  font-size: var(--fs-l);
+  font-weight: 700;
+}
+.finrank small {
+  color: var(--muted);
+}
+.finco2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 14px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--good-soft);
+}
+.finco2 b {
+  font-size: var(--fs-xl);
+  color: var(--good);
+}
+.finco2 span {
+  flex: 1 1 260px;
+}
+@media (max-width: 760px) {
+  .fingrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .finrank {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mcard.control #mgCtl {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .mcard.control #mgCtl .btn {
+    padding-inline: 8px;
+    font-size: var(--fs-m);
+    white-space: nowrap;
+  }
+  .mcard.control #fGo {
+    width: 76px;
+    height: 76px;
+  }
+}
+@media (max-width: 360px) {
+  .finrank {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plaque b {
+    font-size: var(--fs-s);
+  }
+}
+
+/* ---------- side panel of the map without a selected plot ---------- */
+.siterows {
+  display: grid;
+  gap: 8px;
+}
+.siterow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 11px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  font-size: var(--fs-m);
+  text-align: left;
+  cursor: pointer;
+}
+.siterow:hover {
+  background: var(--accent-soft);
+}
+.siterow b,
+.siterow small {
+  display: block;
+}
+.siterow small {
+  color: var(--muted);
+}
+.siterow .no {
+  padding: 3px 6px;
+  border-radius: var(--r-s);
+  background: #4c4238;
+  color: #fff;
+  font: 700 var(--fs-s) var(--mono);
+}
+.siterow .no.bad {
+  background: var(--bad);
+}
+.siterow .go {
+  color: var(--accent);
+  font-weight: 800;
+}
+.backlist {
+  margin-top: 14px;
+}
+.stars {
+  color: var(--gold-deep);
+  letter-spacing: 1px;
+}
+.muted.flat {
+  margin: 0;
 }
 
 /* ---------- storage schedule minigame ---------- */

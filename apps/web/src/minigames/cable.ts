@@ -19,7 +19,7 @@ import { SND } from '../sound.js';
 import { $, S } from '../state.js';
 import { PLANT_NAME, siteName } from '../texts.js';
 import { crest } from '../ui/companies.js';
-import { resultBox } from './common.js';
+import { gameHead, resultBox } from './common.js';
 
 /** Connection bits of a cable piece. */
 export const N_ = 1,
@@ -155,15 +155,21 @@ export function miniCable(x: SiteView, R: Random, ch?: Challenge): Promise<boole
       : `<div class="hud"><span id="pT">${T} s</span><span id="pS">Kein Kontakt</span></div>
       <div class="timebar"><i id="pBar" style="width:100%"></i></div>`;
     openModal(
-      `<h2>${rival ? 'Kabel-Duell' : 'Netzanschluss'} · ${siteName(x)}</h2>
-      <p class="muted" style="margin:0">${
-        rival
-          ? `Die Netzkapazität ist knapp. ${rivalName} will dasselbe Umspannwerk. Dreh die Kabelstücke schneller richtig, als die Konkurrenz ihre Leitung legt!`
-          : `Dreh die Kabelstücke per Klick, bis Strom vom ${x.type ? PLANT_NAME[x.type] : ''} (links) zum Umspannwerk (rechts) fließt.`
-      }</p>
+      `${gameHead(
+        'Trassenplan',
+        `${rival ? 'Kabel-Duell' : 'Netzanschluss'} · ${siteName(x)}`,
+        `<span class="plate2">${x.type ? PLANT_NAME[x.type] : ''}<br>${x.mw} MW</span>`,
+        [
+          ['↻', 'Dreh die Kabelstücke per Klick.'],
+          ['⚡', 'Verbinde das Kraftwerk links mit dem Umspannwerk rechts.'],
+          rival
+            ? ['!', `Sei schneller: ${rivalName} will dasselbe Umspannwerk.`]
+            : [String(T), `Du hast ${T} Sekunden Zeit.`],
+        ],
+      )}
       ${hud}
       <div class="pipegrid cablegrid ${x.r === 'ns' ? 'seabed' : ''}" id="pg" style="grid-template-columns:repeat(${C + 2},minmax(0,1fr))"></div>`,
-      { locked: true, minigame: true },
+      { locked: true, minigame: true, cls: 'dark trench' },
     );
     const pg = $('#pg')!;
     function draw(): void {

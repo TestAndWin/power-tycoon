@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, playerView, type GameState, type Site } from '@power-tycoon/engine';
 import { S } from '../src/state.js';
 import { decisionCard, vAwards, vBoard } from '../src/ui/board.js';
-import { boardTalk } from '../src/ui/office.js';
+import { boardTalk, notepad } from '../src/ui/office.js';
 import { decisionResultText, newsTexts, reportEventText } from '../src/texts.js';
 
 function game(setup: (g: GameState, site: (id: string) => Site) => GameState | void): GameState {
@@ -33,10 +33,34 @@ describe('the board talks', () => {
       g.players[0]!.decision = { key: 'grant', turn: 0 };
     });
     S.call = { pid: 2, kind: 'overtook' };
-    const html = boardTalk();
+    expect(boardTalk()).not.toContain('Dein Handy klingelt');
+    const html = boardTalk(2);
     expect(html.indexOf('Inés Valcárcel')).toBeLessThan(html.indexOf('Dein Handy klingelt'));
     expect(html).toContain('data-act="hangUp"');
     expect(html).toContain('data-v="decision"');
+  });
+});
+
+describe('notepad', () => {
+  it('lists the urgent tasks first and crosses out what was done in this quarter', () => {
+    const g = game((_, site) => {
+      Object.assign(site('nd1'), { owner: 0, type: 'wind', permit: 'approved' });
+      Object.assign(site('nd2'), { owner: 0, type: 'wind', permit: 'rejected' });
+    });
+    const html = notepad();
+    expect(html.indexOf('ND-03</b> Genehmigung abgelehnt')).toBeLessThan(html.indexOf('ND-02</b> bauen'));
+    expect(html).not.toContain('class="done"');
+
+    Object.assign(
+      g.sites.find((s) => s.id === 'nd1')!,
+      { built: true, grid: true },
+    );
+    S.view = playerView(g, 0);
+    expect(notepad()).toContain('<p class="done"><i aria-hidden="true">✓</i><span>ND-02 bauen');
+
+    g.turn++;
+    S.view = playerView(g, 0);
+    expect(notepad()).not.toContain('class="done"');
   });
 });
 

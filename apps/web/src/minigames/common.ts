@@ -2,6 +2,14 @@
 import { SND } from '../sound.js';
 import { $ } from '../state.js';
 
+/**
+ * Head of a minigame: what object the player looks at (`kicker`), the title, something on the right and the
+ * rules in up to three short steps, each with a sign (a symbol or a number).
+ */
+export const gameHead = (kicker: string, title: string, side: string, steps: [string, string][]): string =>
+  `<header class="mghead"><div><span class="label">${kicker}</span><h2>${title}</h2></div>${side}</header>
+  <ol class="steps">${steps.map(([sign, text]) => `<li><i aria-hidden="true">${sign}</i><span>${text}</span></li>`).join('')}</ol>`;
+
 /** Canvas of W × H CSS pixels, sharp on high-density screens. */
 export function setupCanvas(cv: HTMLCanvasElement, W: number, H: number): CanvasRenderingContext2D {
   const d = Math.min(2, window.devicePixelRatio || 1);

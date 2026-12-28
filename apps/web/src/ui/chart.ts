@@ -39,7 +39,7 @@ export function drawChart(el: HTMLElement): void {
   let s = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${type === 'price' ? 'Strompreis und Speicher-Spread' : 'Nettovermögen'}">`;
   for (let x = lo; x <= hi + 1e-9; x += step)
     s += `<line class="gridl" x1="${ml}" x2="${Wd - mr}" y1="${Y(x)}" y2="${Y(x)}"/><text class="axis" x="${ml - 6}" y="${Y(x) + 4}" text-anchor="end">${type === 'price' ? Math.round(x) + ' €' : axisMoney(x)}</text>`;
-  const every = Math.max(1, Math.ceil(n / 6));
+  const every = Math.max(1, Math.ceil(n / (Wd < 420 ? 3 : 6)));
   labels.forEach((l, i) => {
     if (i % every === 0) s += `<text class="axis" x="${X(i)}" y="${Ht - 6}" text-anchor="middle">${l}</text>`;
   });
@@ -75,6 +75,14 @@ export function drawChart(el: HTMLElement): void {
     ly.forEach(({ e, y }) => {
       s += `<circle cx="${X(e.i)}" cy="${Y(e.v)}" r="4" fill="${e.se.color}" stroke="var(--surface)" stroke-width="2"/><text x="${X(e.i) + 8}" y="${y + 4}" font-size="11" fill="var(--muted)" font-family="var(--sans)">${esc(e.se.name.split(' ')[0])}</text>`;
     });
+  // numbered marks on the first line (the turning points of the final report)
+  (JSON.parse(el.dataset.marks ?? '[]') as number[]).forEach((i, k, all) => {
+    // marks in the same quarter stand side by side
+    const same = all.slice(0, k).filter((j) => j === i).length,
+      x = X(i) + same * 20,
+      y = Y(series[0]!.vals[i] ?? 0);
+    s += `<circle class="mark" cx="${x}" cy="${y}" r="9"/><text class="markno" x="${x}" y="${y + 4}" text-anchor="middle">${k + 1}</text>`;
+  });
   s += `<line id="xh" x1="0" x2="0" y1="${mt}" y2="${Ht - mb}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
   const legend = `<div class="legend">${series.map((se) => `<span><i class="dot" style="--oc:${se.color}"></i>${esc(se.name)}</span>`).join('')}</div>`;
   el.innerHTML = legend + s + '<div class="tip" hidden></div>';

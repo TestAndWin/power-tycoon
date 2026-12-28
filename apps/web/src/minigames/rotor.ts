@@ -4,7 +4,7 @@ import { openModal } from '../modal.js';
 import { SND } from '../sound.js';
 import { $ } from '../state.js';
 import { siteName } from '../texts.js';
-import { animate, finishAnimated, listenKeys, setupCanvas } from './common.js';
+import { animate, finishAnimated, gameHead, listenKeys, setupCanvas } from './common.js';
 
 const W = 320,
   H = 380,
@@ -356,12 +356,15 @@ export function miniRotor(x: SiteView, R: Random): Promise<boolean> {
   return new Promise((res) => {
     const off = x.type === 'off';
     openModal(
-      `<h2>Rotor-Montage · ${siteName(x)}</h2>
-      <p class="muted" style="margin:0">Das Rotorblatt pendelt am Kranhaken${off ? ' – auf See schwankt zusätzlich das Errichterschiff' : ''}. Drück „Absetzen“, wenn die Blattwurzel genau vor der Nabe hängt. Drei Blätter müssen dran, drei Fehlversuche beenden die Montage.</p>
+      `${gameHead('Baustelle', `Rotor-Montage · ${siteName(x)}`, '', [
+        ['↔', `Das Rotorblatt pendelt am Kranhaken${off ? ', das Schiff schwankt mit' : ''}.`],
+        ['↓', 'Drück „Absetzen“, wenn es genau vor der Nabe hängt.'],
+        [String(BLADES), `Drei Blätter müssen dran. Beim dritten Fehlversuch ist Schluss.`],
+      ])}
       <div class="hud"><span id="rB">Blätter 0/3</span><span id="rM">Fehlversuche 0/3</span></div>
       <div class="game-wrap"><canvas id="mg"></canvas></div>
       <div class="row" style="justify-content:center" id="mgCtl"><button class="btn primary big" id="bSet">Absetzen</button></div>`,
-      { locked: true, minigame: true },
+      { locked: true, minigame: true, cls: 'crane' },
     );
     const ctx = setupCanvas($<HTMLCanvasElement>('#mg')!, W, H);
     const m = new RotorAssembly(off, R);
