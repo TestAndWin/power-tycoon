@@ -21,6 +21,9 @@ export function money(n: number, short?: boolean): string {
   return s + Math.round(a) + ' €';
 }
 
+/** MWh as a bare number in GWh, e.g. "8,2" (the unit is in the caption). */
+export const gwh = (n: number): string =>
+  (n / 1e3).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const mwh = (n: number): string =>
   n >= 1e6
     ? (n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' TWh'

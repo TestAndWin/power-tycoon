@@ -13,6 +13,7 @@ import {
   plotReturn,
   feedMw,
   repowerNeed,
+  seasonYield,
   SITES_PER_REGION,
   STORE_MARKET_SHARE,
   TRICK_KEYS,
@@ -21,7 +22,7 @@ import {
   type RegionKey,
   type SiteView,
 } from '@power-tycoon/engine';
-import { esc, money, mwh, pct, QN, quarters } from '../format.js';
+import { esc, gwh, money, mwh, pct, QN, quarters } from '../format.js';
 import { playerColor } from '../players.js';
 import { geo, quad, redrawStill } from '../scene/index.js';
 import { UI } from '../state.js';
@@ -239,7 +240,7 @@ function regionDesk(): string {
       row(
         x,
         `${stars(rate)} für ${PLANT_NAME[type]}`,
-        `${siteQuality(x)}<br>Pacht ${money(x.lease, true)} · ≈ ${pct(rate, 0)} Rendite`,
+        `${siteQuality(x)}<br>Pacht ${money(x.lease, true)} · ≈ ${pct(rate, 0)} Rendite${isStore(type) ? '' : `<br>≈ ${mwh(seasonYield(x, type, plantDef(type, 'std').mw).reduce((a, b) => a + b, 0))} Strom im Jahr`}`,
       ),
     );
   return `<div class="stack">${tasks.length ? `<h3>Zu tun in ${REGION_TEXT[r].name}</h3><div class="siterows">${tasks.join('')}</div>` : `<h3>${REGION_TEXT[r].name}</h3><p class="muted flat">Hier ist gerade nichts zu tun. Tipp auf eine Fläche, um Details zu sehen.</p>`}
@@ -253,6 +254,29 @@ function noGridHint(r: RegionKey): string {
   const v = V(),
     swap = v.sites.some((s) => s.r === r && s.owner === v.playerId && operating(s));
   return `<p class="hint">Im Netz ist gerade nichts frei. ${swap ? 'Du kannst eine andere deiner Anlagen in dieser Region abschalten, oben den Netzausbau bezahlen oder warten.' : 'Bezahl oben den Netzausbau oder warte, bis etwas frei wird.'}</p>`;
+}
+
+/**
+ * What a site with known yield data generates per quarter: its plant, or on a site without one every plant
+ * type that is possible there, in the chosen size. Storage generates nothing.
+ */
+function yields(x: SiteView): string {
+  if (!x.known) return '';
+  const size = x.type ? x.size : UI.size,
+    built = x.built && x.type,
+    // the real efficiency of a plant is known for own ones and from a spy report
+    eff = built ? (x.own?.eff ?? x.intel?.eff ?? 1) : 1;
+  const rows = (x.type ? [x.type] : plantTypesFor(x))
+    .filter((t) => !isStore(t))
+    .map((t) => {
+      const mw = built ? feedMw(x) : plantDef(t, size).mw,
+        q = seasonYield(x, t, mw).map((n) => n * eff);
+      return `<tr><th scope="row">${PLANT_NAME[t]}<small>${mw} MW</small></th>${q.map((n) => `<td>${gwh(n)}</td>`).join('')}<td class="sum">${gwh(q.reduce((a, b) => a + b, 0))}</td></tr>`;
+    });
+  if (!rows.length) return '';
+  return `<table class="yields"><caption>Strom in GWh ${info(
+    `So viel liefert die Anlage im Schnitt je Quartal und im ganzen Jahr${built ? '' : ', wenn der Bau perfekt gelingt (Wirkungsgrad 100 %)'}. Wetter und Störungen können das ändern.`,
+  )}</caption><thead><tr><td></td>${QN.map((q) => `<th scope="col">${q}</th>`).join('')}<th scope="col">Jahr</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
 /** Facts and actions of the selected site. The actions are exactly the engine's options for it. */
@@ -434,7 +458,7 @@ function detail(): string {
         `<button class="btn" data-act="trickGo" data-v="${x.id}|${lt}"><span>Lobby-Aktion planen …</span></button>`,
       );
   }
-  return `${band}<div class="phead"><h3>${siteName(x)}</h3><span class="chip ${s.k}">${s.t}</span></div><dl class="facts">${f}</dl>${mine ? stamps(x) : ''}<div class="actions">${a.join('')}</div><button class="linkish backlist" data-act="sel" data-v="">← Übersicht ${REGION_TEXT[x.r].name}</button>`;
+  return `${band}<div class="phead"><h3>${siteName(x)}</h3><span class="chip ${s.k}">${s.t}</span></div><dl class="facts">${f}</dl>${yields(x)}${mine ? stamps(x) : ''}<div class="actions">${a.join('')}</div><button class="linkish backlist" data-act="sel" data-v="">← Übersicht ${REGION_TEXT[x.r].name}</button>`;
 }
 
 /** The stamps on the papers of an own site: lease contract and the authority's decision. */

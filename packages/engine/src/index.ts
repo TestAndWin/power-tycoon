@@ -17,6 +17,7 @@ export {
   producing,
   rateFor,
   repowerNeed,
+  seasonYield,
   worth,
 } from './rules.js';
 export { SmartOpponent, SMART_PARAMS, type SmartParams } from './opponents/smart.js';

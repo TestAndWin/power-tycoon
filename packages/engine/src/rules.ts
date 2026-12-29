@@ -179,6 +179,13 @@ export function capFactor(x: Pick<Site, 'type' | 'wind' | 'sun'>): number {
   return 0;
 }
 
+/** Expected generation (MWh) in the four quarters of a year of `mw` of type `t` at full efficiency (storage: 0). */
+export function seasonYield(x: Pick<Site, 'wind' | 'sun'>, t: PlantType, mw: number): number[] {
+  if (isStore(t)) return [0, 0, 0, 0];
+  const cf = capFactor({ type: t, wind: x.wind, sun: x.sun });
+  return SEASON[PLANTS[t].cls as 'wind' | 'solar' | 'hydro'].map((s) => mw * HOURS * cf * s);
+}
+
 /**
  * Net solar load of region `r` (MW): operating solar parks minus the share of operating storage that absorbs
  * their midday peak. Works on sites and site views.
@@ -208,9 +215,7 @@ export function genEstimate(g: GameState, x: Site, q?: number): number {
   if (!x.type || isStore(x.type)) return 0;
   const cls = PLANTS[x.type].cls as 'wind' | 'solar' | 'hydro';
   const fx = g.fx ? g.fx[cls] : 1;
-  return (
-    feedMw(x) * HOURS * capFactor(x) * SEASON[cls][q ?? g.q]! * x.eff * (x.curtail > 0 ? 0.5 : 1) * (q == null ? fx : 1)
-  );
+  return seasonYield(x, x.type, feedMw(x))[q ?? g.q]! * x.eff * (x.curtail > 0 ? 0.5 : 1) * (q == null ? fx : 1);
 }
 
 /** MWh a storage plant can shift per quarter. */

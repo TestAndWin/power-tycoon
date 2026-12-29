@@ -1423,6 +1423,46 @@ body.phone #detail {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+/* expected generation of a site per quarter */
+.yields {
+  width: 100%;
+  margin: 0 0 12px;
+  border-collapse: collapse;
+  font-size: var(--fs-s);
+}
+.yields caption {
+  padding-bottom: 4px;
+  color: var(--muted);
+  text-align: left;
+}
+.yields th,
+.yields td {
+  padding: 4px 0 4px 6px;
+  text-align: right;
+}
+.yields tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.yields thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.yields tbody tr {
+  border-top: 1px solid var(--line);
+}
+.yields tbody th small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.yields td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.yields .sum {
+  font-weight: 700;
+}
 .actions {
   display: flex;
   flex-direction: column;
