@@ -13,7 +13,7 @@ const RULES: [string, string][] = [
   ],
   [
     'Vom Acker zum Kraftwerk',
-    'Erkunden zeigt Wind, Sonne und Wasser einer Fläche. Die Pacht folgt einer Schätzung des Ertrags – echte Glücksfunde und Nieten zeigt erst das Erkunden. Dann pachten, eine Genehmigung für Kraftwerkstyp und Größe beantragen (die Behörde kann ablehnen – je voller die Region, desto öfter), bauen und ans Netz anschließen. Erst am Netz verdient ein Kraftwerk Geld. Netzkapazität ist pro Region knapp – wird es eng, kommt es zum Kabelduell mit einem Rivalen.',
+    'Erkunden zeigt Wind, Sonne und Wasser einer Fläche. Die Pacht folgt einer Schätzung des Ertrags – echte Glücksfunde und Nieten zeigt erst das Erkunden. Dann pachten, eine Genehmigung für Kraftwerkstyp und Größe beantragen (die Behörde kann ablehnen – je voller die Region, desto öfter), bauen und ans Netz anschließen. Erst am Netz verdient ein Kraftwerk Geld. Netzkapazität ist pro Region knapp – wird es eng, kommt es zum Kabelduell mit einem Rivalen. Jeder Konzern kann das Netz einer Region auf eigene Kosten ausbauen: Die neue Kapazität ist dann ein Jahr lang für ihn reserviert.',
   ],
   [
     'Geld',

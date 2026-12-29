@@ -136,6 +136,12 @@ Modules of `packages/engine/src`:
   (`raiseFeedIn`), or at once with another (free) `connectGrid`.
 - Switching off: `switchOff` takes an own plant off the grid (`Site.off`) and frees its capacity; operating costs
   go on. `connectGrid` switches it on again without costs or minigame.
+- Grid expansion (`expandGrid`): a player pays for `EXPAND_MW` more capacity in a region (`EXPAND_COST`, each further
+  one there `EXPAND_STEP` of it more), at most one at a time per region (`gridWorkRunning`) and not so late that it
+  would miss the end. It is finished after `EXPAND_QUARTERS` (`advanceGridWorks`): the payer's own limited plants
+  rise first, the rest is a reservation of the payer for `EXPAND_PRIORITY` quarters, then free for everyone. The
+  money is gone (no book value). The view shows it as `grid[r].work` and `grid[r].expandCost`. Rivals order one when
+  their waiting projects, repowerings and the best free sites gain `expandEdge` times its price from it.
 - Plot rating: the stars of free plots follow `plotReturn`, the yearly return of the best plant on lease, permit,
   building and grid costs.
 - Cable duel: when the free grid capacity is below `DUEL_SCARCITY` × the plant's MW, the player's own

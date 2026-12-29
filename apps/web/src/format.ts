@@ -41,6 +41,8 @@ export const pct = (x: number, digits = 1): string =>
   (x * 100).toLocaleString('de-DE', { maximumFractionDigits: digits }) + ' %';
 
 export const QN = ['Q1', 'Q2', 'Q3', 'Q4'];
+/** "1 Quartal", "2 Quartale(n)": `dative` after "in". */
+export const quarters = (n: number, dative = false): string => `${n} Quartal${n === 1 ? '' : dative ? 'en' : 'e'}`;
 export const qStr = (y: number, q: number): string => QN[q] + ' ' + y;
 /** "Q3 2027" for a turn of a game that started in `startYear`. */
 export const turnStr = (startYear: number, turn: number): string => qStr(startYear + Math.floor(turn / 4), turn % 4);

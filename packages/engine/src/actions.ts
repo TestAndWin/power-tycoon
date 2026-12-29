@@ -19,6 +19,8 @@ import {
   PLANTS,
   plantDef,
   REPOWER_QUARTERS,
+  EXPAND_MW,
+  EXPAND_QUARTERS,
   RESERVE_COST,
   RESERVE_MW,
   RESERVE_QUARTERS,
@@ -39,6 +41,9 @@ import {
   creditLimit,
   duelRivals,
   execCost,
+  expandCost,
+  gridWork,
+  quartersLeft,
   execSalary,
   execPower,
   freeGrid,
@@ -349,6 +354,21 @@ const HANDLERS: { [K in ActionType]: Handler<ActionOf<K>> } = {
       emit(g, out, { type: 'gridReserved', playerId: pid, region: a.region, mw: RESERVE_MW, cost });
     },
   },
+  expandGrid: {
+    validate({ g, a }) {
+      if (!regionOk(a.region)) return 'unknownRegion';
+      // it must be finished before the last quarter is over
+      if (quartersLeft(g) <= EXPAND_QUARTERS) return 'invalidState';
+      return gridWork(g, a.region) ? 'gridWorkRunning' : null;
+    },
+    price: ({ g, a }) => (regionOk(a.region) ? expandCost(g, a.region) : 0),
+    execute({ g, p, pid, a }, cost, out) {
+      p.cash -= cost;
+      (g.works ??= []).push({ pid, r: a.region, mw: EXPAND_MW, left: EXPAND_QUARTERS });
+      g.expansions = { ...g.expansions, [a.region]: (g.expansions?.[a.region] ?? 0) + 1 };
+      emit(g, out, { type: 'gridWorkStarted', playerId: pid, region: a.region, mw: EXPAND_MW, cost });
+    },
+  },
   acceptContract: {
     validate({ g, p, a }) {
       if (p.contracts.length >= MAX_CONTRACTS) return 'contractLimit';
@@ -545,6 +565,7 @@ const HANDLERS: { [K in ActionType]: Handler<ActionOf<K>> } = {
 const BLOCKING = new Set<ErrorCode>([
   'insufficientFunds',
   'noGridCapacity',
+  'gridWorkRunning',
   'creditLimit',
   'contractLimit',
   'trickLimit',

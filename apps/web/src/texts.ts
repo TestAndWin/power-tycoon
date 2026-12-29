@@ -183,6 +183,7 @@ export const ERROR_TEXT: Record<string, string> = {
   invalidPlantType: 'Dieser Anlagentyp ist hier nicht möglich.',
   invalidState: 'Das ist in diesem Projektstand nicht möglich.',
   noGridCapacity: 'Keine freie Netzkapazität.',
+  gridWorkRunning: 'In dieser Region wird das Netz gerade schon ausgebaut.',
   contractLimit: 'Höchstens drei Lieferverträge gleichzeitig.',
   creditLimit: 'Der Kreditrahmen reicht nicht aus.',
   invalidAmount: 'Ungültiger Betrag.',
@@ -440,6 +441,34 @@ export function newsTexts(view: PlayerView, e: GameEvent): { kind: NewsKind; tex
       return [{ kind: 'info', text: `Du verkaufst ${sn(c, e.siteId)} für ${money(e.amount)}.` }];
     case 'contractAccepted':
       return [{ kind: 'info', text: `PPA mit ${e.buyer}: ${mwh(e.vol)} je Quartal zu ${eur(e.price)}.` }];
+    case 'gridWorkStarted':
+      return e.playerId === me
+        ? [
+            {
+              kind: 'info',
+              text: `Du bezahlst den Netzausbau in ${REGION_TEXT[e.region].name}: ${e.mw} MW mehr für ${money(e.cost, true)}.`,
+            },
+          ]
+        : [
+            {
+              kind: 'comp',
+              text: `${nameOf(c, e.playerId)} bezahlt einen Netzausbau in ${REGION_TEXT[e.region].name}: ${e.mw} MW mehr.`,
+            },
+          ];
+    case 'gridWorkDone':
+      return e.playerId === me
+        ? [
+            {
+              kind: 'good',
+              text: `Dein Netzausbau in ${REGION_TEXT[e.region].name} ist fertig: ${e.mw} MW mehr, zuerst für dich reserviert.`,
+            },
+          ]
+        : [
+            {
+              kind: 'comp',
+              text: `Netzausbau in ${REGION_TEXT[e.region].name} fertig: ${e.mw} MW mehr, vorerst für ${nameOf(c, e.playerId)} reserviert.`,
+            },
+          ];
     case 'gridReserved':
       return e.playerId === me
         ? [{ kind: 'info', text: `Du reservierst ${e.mw} MW Netzkapazität in ${REGION_TEXT[e.region].name}.` }]
@@ -641,6 +670,8 @@ export function rivalActionText(view: PlayerView, e: GameEvent): string | null {
       return `rüstet ${sn(c, e.siteId)} auf ${e.mw} MW auf (Repowering)`;
     case 'siteSold':
       return `verkauft ${sn(c, e.siteId)}`;
+    case 'gridWorkStarted':
+      return `bezahlt einen Netzausbau in ${REGION_TEXT[e.region].name}`;
     case 'gridReserved':
       return `reserviert ${e.mw} MW Netz in ${REGION_TEXT[e.region].name}`;
     case 'contractAccepted':
@@ -664,6 +695,7 @@ const RIVAL_MOVE: Partial<Record<GameEvent['type'], [string, string]>> = {
   repowered: ['Repowering', 'Repowerings'],
   siteSold: ['Fläche verkauft', 'Flächen verkauft'],
   plantTypeCleared: ['Umplanung', 'Umplanungen'],
+  gridWorkStarted: ['Netzausbau', 'Netzausbauten'],
   gridReserved: ['Netzreservierung', 'Netzreservierungen'],
   contractAccepted: ['Liefervertrag', 'Lieferverträge'],
   hqUpgraded: ['Umzug', 'Umzüge'],

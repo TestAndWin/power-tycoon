@@ -263,6 +263,16 @@ export const MAX_SURVEYS = 4;
 export const RESERVE_MW = 50;
 export const RESERVE_COST = 0.8e6;
 export const RESERVE_QUARTERS = 4;
+/**
+ * Grid expansion paid by a player: `EXPAND_MW` more capacity in a region after `EXPAND_QUARTERS`, reserved for
+ * whoever paid for `EXPAND_PRIORITY` quarters. Every further one in the same region costs `EXPAND_STEP` of the
+ * base price more.
+ */
+export const EXPAND_MW = 100;
+export const EXPAND_COST: Record<RegionKey, number> = { nd: 10e6, ns: 15e6, ib: 10e6, al: 10e6 };
+export const EXPAND_STEP = 0.5;
+export const EXPAND_QUARTERS = 2;
+export const EXPAND_PRIORITY = 4;
 export const SELF_REPAIR_COST = 0.1e6;
 export const MIN_CREDIT = 20e6;
 /** Credit limit: share of the book value of plants, sites and headquarters (cash does not count). */

@@ -11,6 +11,8 @@ function isNews(g: GameState, e: GameEvent): boolean {
     case 'playerBankrupt':
     case 'trickSucceeded':
     case 'gridReserved':
+    case 'gridWorkStarted':
+    case 'gridWorkDone':
     case 'hqUpgraded':
     case 'awardWon':
     case 'climateBonus':

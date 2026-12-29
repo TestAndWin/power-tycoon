@@ -21,6 +21,9 @@ import {
   PLANT_TYPE_KEYS,
   plantDef,
   REGION_KEYS,
+  EXPAND_MW,
+  EXPAND_PRIORITY,
+  EXPAND_QUARTERS,
   RESERVE_COST,
   RESERVE_MW,
   RESERVE_QUARTERS,
@@ -46,8 +49,10 @@ import {
   execCost,
   execSalary,
   execPower,
+  expandCost,
   freeGrid,
   genEstimate,
+  gridWork,
   hasIntel,
   interestRate,
   isStore,
@@ -55,6 +60,7 @@ import {
   mwOf,
   myReserve,
   overhead,
+  quartersLeft,
   plantTypesFor,
   producing,
   rankOf,
@@ -203,6 +209,7 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
       if (u) usedBy[p.id] = u;
     }
     const solar = solarLoad(g.sites, r);
+    const work = gridWork(g, r);
     grid[r] = {
       capacity: g.grid[r],
       used: usedGrid(g, r),
@@ -211,6 +218,8 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
       myReserved: myReserve(g, r, pid),
       myReservations: g.res.filter((o) => o.r === r && o.pid === pid).map((o) => ({ mw: o.mw, left: o.left })),
       free: Math.max(0, freeGrid(g, r, pid)),
+      work: work ? { playerId: work.pid, mw: work.mw, left: work.left } : null,
+      expandCost: expandCost(g, r),
       solarMw: solar,
       solarLoss: 1 - [0, 1, 2, 3].reduce((s, q) => s + solarCannibal(solar, q), 0) / 4,
       crowding: crowd[r],
@@ -250,7 +259,7 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
     turn: g.turn,
     startYear: g.startYear,
     endYear: g.endYear,
-    quartersLeft: Math.max(0, (g.endYear - g.year) * 4 - g.q),
+    quartersLeft: quartersLeft(g),
     over: g.over,
     settings: { autoMinigames: g.settings.autoMinigames },
     me: {
@@ -339,6 +348,9 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
       reserveMw: RESERVE_MW,
       reserveCost: RESERVE_COST,
       reserveQuarters: RESERVE_QUARTERS,
+      expandMw: EXPAND_MW,
+      expandQuarters: EXPAND_QUARTERS,
+      expandPriority: EXPAND_PRIORITY,
       selfRepairCost: SELF_REPAIR_COST,
       maxTricks: MAX_TRICKS,
       minCredit: MIN_CREDIT,

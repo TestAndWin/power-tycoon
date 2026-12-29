@@ -16,7 +16,7 @@ import type {
   TrickType,
 } from '@power-tycoon/engine';
 import { api, ApiError, loadStored, saveStored } from './api.js';
-import { money } from './format.js';
+import { money, quarters } from './format.js';
 import { playChallenge } from './minigames/index.js';
 import { closeModal, modalLocked, openModal, toast } from './modal.js';
 import { registerScenes, setHover } from './scene/index.js';
@@ -134,6 +134,11 @@ function react(events: GameEvent[]): void {
         break;
       case 'repaired':
         if (e.method === 'service') toast('Der Servicetrupp hat die Störung behoben.');
+        break;
+      case 'gridWorkStarted':
+        toast(
+          `Netzausbau in ${REGION_TEXT[e.region].name} beauftragt: in ${quarters(v.constants.expandQuarters, true)} fertig.`,
+        );
         break;
       case 'gridReserved':
         toast(e.mw + ' MW in ' + REGION_TEXT[e.region].name + ' für vier Quartale reserviert.');
@@ -445,6 +450,14 @@ const A: Record<string, (v: string, el: HTMLElement) => void> = {
     void run({ type: 'sellSite', siteId: v });
   },
   reserve: (v) => void run({ type: 'reserveGrid', region: v as RegionKey }),
+  expandGrid: (v, el) => {
+    if (el.dataset.ok !== '1') {
+      UI.confirm = 'expandGrid:' + v;
+      render();
+      return;
+    }
+    void run({ type: 'expandGrid', region: v as RegionKey });
+  },
   accept: (v) => void run({ type: 'acceptContract', offerId: +v }),
   borrow: (v) => void run({ type: 'borrow', amount: +v }),
   repay: (v) => void run({ type: 'repay', amount: v === 'all' ? 'all' : +v }),

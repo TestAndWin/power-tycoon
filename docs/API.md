@@ -61,6 +61,7 @@ Action types (TypeScript union exported by the engine):
 | `switchOff` | `siteId` | new: takes an own plant off the grid; `connectGrid` switches it on again free of charge |
 | `sellSite` | `siteId` | `A.sellSite` |
 | `reserveGrid` | `region` | `A.reserve` |
+| `expandGrid` | `region` | new: pays for 100 MW more grid in the region, see ARCHITECTURE "Grid expansion" |
 | `acceptContract` | `offerId` | `A.accept` |
 | `borrow` | `amount` | `A.borrow` |
 | `repay` | `amount` or `"all"` | `A.repay` |

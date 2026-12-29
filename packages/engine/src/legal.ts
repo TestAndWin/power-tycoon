@@ -43,7 +43,7 @@ function candidates(g: GameState, pid: PlayerId): Action[] {
       { type: 'sellSite', siteId },
     );
   }
-  for (const region of REGION_KEYS) c.push({ type: 'reserveGrid', region });
+  for (const region of REGION_KEYS) c.push({ type: 'reserveGrid', region }, { type: 'expandGrid', region });
   for (const q of g.players) if (q.id !== pid) c.push({ type: 'spy', targetId: q.id });
   for (const level of DETECTIVE_KEYS) c.push({ type: 'hireDetectives', level });
   for (const o of g.offers) c.push({ type: 'acceptContract', offerId: o.id });

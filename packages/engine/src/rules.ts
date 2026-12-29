@@ -6,6 +6,9 @@ import {
   DETECTIVES,
   DUEL_SCARCITY,
   EXEC_EFFECTS,
+  EXPAND_COST,
+  EXPAND_PRIORITY,
+  EXPAND_STEP,
   EXEC_GRADES,
   HOURS,
   HQ_BOOK,
@@ -42,6 +45,7 @@ import {
   type AutoMinigameDef,
   type PlantDef,
 } from './data.js';
+import { emit } from './events.js';
 import { clamp, pick, rand, randint, randomOf } from './rng.js';
 import type {
   Department,
@@ -50,6 +54,7 @@ import type {
   Executive,
   GameEvent,
   GameState,
+  GridWork,
   Player,
   PlantSize,
   PlantType,
@@ -149,9 +154,11 @@ export const surveyCost = (x: Site): number => (x.r === 'ns' ? 0.3e6 : 0.05e6);
 
 /** Owned, built and connected (a fault only pauses production). Works on sites and site views. */
 export const operating = (x: Pick<Site, 'owner' | 'built' | 'grid'>): boolean => x.owner >= 0 && x.built && x.grid;
+/** Quarters until the end of the game, the current one included. */
+export const quartersLeft = (g: Pick<GameState, 'year' | 'q' | 'endYear'>): number =>
+  Math.max(0, (g.endYear - g.year) * 4 - g.q);
 /** The last quarter of the game: plants no longer fail, nobody could repair them. */
-export const isLastQuarter = (g: Pick<GameState, 'year' | 'q' | 'endYear'>): boolean =>
-  (g.endYear - g.year) * 4 - g.q <= 1;
+export const isLastQuarter = (g: Pick<GameState, 'year' | 'q' | 'endYear'>): boolean => quartersLeft(g) <= 1;
 /** Operating and producing this quarter: no fault and not offline for repowering. */
 export const producing = (x: Pick<Site, 'owner' | 'built' | 'grid' | 'fault' | 'offline'>): boolean =>
   operating(x) && !x.fault && x.offline <= 0;
@@ -282,6 +289,30 @@ export function raiseFeedIn(g: GameState, out: GameEvent[]): void {
   const limited = g.sites.filter((x) => x.grid && x.gridMw !== undefined).sort((a, b) => b.age - a.age);
   for (const x of limited) raiseLimit(x, unreservedGrid(g, x.r), out);
 }
+/** Price of the next grid expansion in region `r`. */
+export const expandCost = (g: GameState, r: RegionKey): number =>
+  Math.round(EXPAND_COST[r] * (1 + EXPAND_STEP * (g.expansions?.[r] ?? 0)));
+/** The expansion under construction in region `r`. */
+export const gridWork = (g: GameState, r: RegionKey): GridWork | undefined => g.works?.find((w) => w.r === r);
+
+/**
+ * Grid expansions under construction move on by a quarter. A finished one first goes to the payer's own plants
+ * with a feed-in limit; the rest is reserved for the payer (free for everyone if the payer is bankrupt).
+ */
+export function advanceGridWorks(g: GameState, out: GameEvent[]): void {
+  for (const w of g.works ?? []) {
+    if (--w.left > 0) continue;
+    g.grid[w.r] += w.mw;
+    emit(g, out, { type: 'gridWorkDone', playerId: w.pid, region: w.r, mw: w.mw });
+    if (g.players[w.pid]!.out) continue;
+    let mw = w.mw;
+    const limited = g.sites.filter((x) => x.r === w.r && x.owner === w.pid && x.grid && x.gridMw !== undefined);
+    for (const x of limited.sort((a, b) => b.age - a.age)) mw -= raiseLimit(x, mw, out);
+    if (mw > 0) g.res.push({ pid: w.pid, r: w.r, mw, left: EXPAND_PRIORITY });
+  }
+  g.works = g.works?.filter((w) => w.left > 0);
+}
+
 /** Raises the feed-in limit of `x` by up to `free` MW. Returns the MW added. */
 export function raiseLimit(x: Site, free: number, out: GameEvent[]): number {
   const more = Math.min(siteMw(x) - feedMw(x), free);

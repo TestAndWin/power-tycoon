@@ -360,6 +360,15 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       moves by ±25 M€ and more. A level "Experte" (rivals with more starting capital) was discussed and waits
       for the next play-test
 
+- [x] Play-test (10 years, 950 M€ vs. 731–820 M€, much closer): from 2033 every grid was full and nobody could invest
+      any more. Companies can now pay for grid expansions: 100 MW for 10 M€ (North Sea 15 M€), +50 % of the base price
+      for each further one in the region, two quarters of work, reserved for the payer for four quarters. First
+      planned at 25 / 40 M€, but only mediocre sites are left that late: 100 MW bring a rival 10–16 M€ on average, and
+      at that price it hardly ever paid. Now about four expansions per 10-year game, most in 2031–2033. 110 games
+      each, seeds 2000–2054 and 3000–3054, without → with: rivals 520 → 510 M€, best rival 597 → 592 M€, skilled bot
+      32 % → 36 % wins (no clear difference), cash per company at the end 205 → 177 M€. In 5-year games the
+      rivals do not use it (the grid does not fill up)
+
 ## Step 2 – LLM rivals (separate planning later)
 
 - [ ] `LlmOpponent` implementing `OpponentStrategy`, Claude API with tool use (legal actions as tools)

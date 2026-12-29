@@ -94,6 +94,8 @@ export interface SmartParams {
    * out over the first `GROWTH_PHASE` of the game. Too high a rate makes the rival reject good projects.
    */
   growth: number;
+  /** Pay for a grid expansion when the projects it makes possible earn this multiple of its price (Infinity = never). */
+  expandEdge: number;
   /** Accept PPA contracts that are covered by own generation. */
   contracts: boolean;
   /** Reserve grid capacity for own projects that will need it soon. */
@@ -162,6 +164,7 @@ export const SMART_PARAMS: SmartParams = {
   minBuffer: 0.5e6,
   minRoi: 0.05,
   growth: 0.045,
+  expandEdge: 1.2,
   contracts: true,
   reservations: true,
   trickRate: 0.5,
@@ -251,6 +254,9 @@ class Planner {
   private readonly solarGen = new Map<RegionKey, number>();
   /** Ignore the other players' claims and reservations (selling decisions must not be too pessimistic). */
   private optimisticGrid = false;
+  /** Expansions ordered in this turn, or tried out in a valuation. */
+  private readonly expanding = new Set<RegionKey>();
+  private readonly repowered = new Set<string>();
   private readonly builtNow = new Set<string>();
   private readonly connectedNow = new Set<string>();
   /** Projects leased in this turn (not yet in the view). */
@@ -633,12 +639,19 @@ class Planner {
     if (queued) for (const n of this.leasedNow) if (n.x.r === x.r && n.x.id !== x.id) own += plantDef(n.t, n.size).mw;
     // reservations of others expire after a few quarters
     const others = this.optimisticGrid ? 0 : this.othersClaim[x.r] + g.reserved - g.myReserved;
-    let cap = g.capacity - g.used - others - own;
+    // capacity only this rival can use: its reservations and a grid expansion it pays for
+    const mine = this.optimisticGrid ? 0 : g.myReserved;
+    const work = this.expanding.has(x.r)
+      ? { mw: this.v.constants.expandMw, left: this.v.constants.expandQuarters }
+      : g.work?.playerId === this.me.id
+        ? g.work
+        : null;
+    let cap = g.capacity - g.used - others - mine;
     const k0 = Math.floor(t);
     for (let k = 1; k <= k0; k++) cap += this.histIn(k)?.grid ?? 0;
     for (let k = k0; k < this.left; k++) {
       if (k > k0) cap += this.histIn(k)?.grid ?? 0;
-      if (cap >= mw) return k - k0;
+      if (Math.max(0, cap) + mine + (work && k >= work.left ? work.mw : 0) - own >= mw) return k - k0;
     }
     return Infinity;
   }
@@ -775,6 +788,7 @@ class Planner {
     this.repairs(false);
     this.advanceProjects();
     this.repowers();
+    this.expandGrids();
     this.newSites();
     if (this.p.contracts) this.contracts();
     if (this.p.reservations) this.reservations();
@@ -876,45 +890,136 @@ class Planner {
   }
 
   /**
-   * Repowers standard plants to large when the extra margin until the end (and the higher book value)
-   * pays for the upgrade and the quarter offline.
+   * Own plants that can be repowered once the grid has room, with the price (the engine's options; missing cash
+   * is borrowed, see `afford`).
    */
+  private repowerable(): { x: SiteView; cost: number }[] {
+    const blocked = ['insufficientFunds', 'noGridCapacity'];
+    return this.v.options.flatMap((o) => {
+      if (o.action.type !== 'repower' || (o.error !== null && !blocked.includes(o.error))) return [];
+      const id = o.action.siteId;
+      const x = this.v.sites.find((s) => s.id === id)!;
+      return x.own ? [{ x, cost: o.cost }] : [];
+    });
+  }
+
+  /**
+   * Gain of repowering the standard plant on `x` to large in `from` quarters: the extra margin until the end and
+   * the higher book value, minus the upgrade and the quarter offline.
+   */
+  private repowerValue(x: SiteView, cost: number, from = 0): number {
+    const t = x.type!;
+    const own = x.own!;
+    const opexDiff = plantDef(t, 'large').opex - plantDef(t, 'std').opex;
+    const now = effOf(x);
+    let gain = -this.revenueAt(x, t, 'std', from, now); // offline in that quarter
+    for (let k = from + 1; k < this.left; k++)
+      gain += (this.revenueAt(x, t, 'large', k, own.eff) - this.revenueAt(x, t, 'std', k, now)) * 0.97 - opexDiff;
+    // book value at the end, as the engine books the repowering
+    const S = plantDef(t, 'std');
+    const end = {
+      lease: x.lease,
+      type: t,
+      permit: 'approved' as const,
+      built: true,
+      grid: true,
+      permitPaid: S.permit,
+    };
+    const age = own.age + this.left;
+    const extraGrid = repowerGridCost(t);
+    const book =
+      siteValue({ ...end, age, invested: own.invested + cost - extraGrid, gridPaid: S.grid + extraGrid }) -
+      siteValue({ ...end, age, invested: own.invested, gridPaid: S.grid });
+    const interest = cost * this.marginalRate(cost) * Math.min(this.left, 12) * 0.5;
+    return gain + book - cost - interest;
+  }
+
+  /** Repowers standard plants to large where it pays off and the grid has room. */
   private repowers(): void {
-    // the engine's options tell which plants can be repowered now (missing cash is borrowed, see `afford`)
-    for (const opt of this.v.options) {
-      if (opt.action.type !== 'repower' || (opt.error !== null && opt.error !== 'insufficientFunds')) continue;
-      const x = this.v.sites.find((s) => s.id === (opt.action as { siteId: string }).siteId)!;
-      const t = x.type!;
+    for (const { x, cost } of this.repowerable()) {
       const extra = repowerNeed(x);
-      if (!x.own || this.free[x.r] < extra) continue;
-      const eff = x.own.eff;
-      const opexDiff = plantDef(t, 'large').opex - plantDef(t, 'std').opex;
-      const now = effOf(x);
-      let gain = -this.revenueAt(x, t, 'std', 0, now); // offline this quarter
-      for (let k = 1; k < this.left; k++)
-        gain += (this.revenueAt(x, t, 'large', k, eff) - this.revenueAt(x, t, 'std', k, now)) * 0.97 - opexDiff;
-      // book value at the end, as the engine books the repowering
-      const S = plantDef(t, 'std');
-      const end = {
-        lease: x.lease,
-        type: t,
-        permit: 'approved' as const,
-        built: true,
-        grid: true,
-        permitPaid: S.permit,
-      };
-      const age = x.own.age + this.left;
-      const extraGrid = repowerGridCost(t);
-      const book =
-        siteValue({ ...end, age, invested: x.own.invested + opt.cost - extraGrid, gridPaid: S.grid + extraGrid }) -
-        siteValue({ ...end, age, invested: x.own.invested, gridPaid: S.grid });
-      const interest = opt.cost * this.marginalRate(opt.cost) * Math.min(this.left, 12) * 0.5;
-      const value = gain + book - opt.cost - interest;
-      if (value < opt.cost * this.p.minRoi * 2) continue;
-      if (!this.afford(opt.cost)) continue;
-      this.spend({ type: 'repower', siteId: x.id }, opt.cost);
+      if (this.free[x.r] < extra) continue;
+      if (this.repowerValue(x, cost) < cost * this.p.minRoi * 2) continue;
+      if (!this.afford(cost)) continue;
+      this.spend({ type: 'repower', siteId: x.id }, cost);
       this.free[x.r] -= extra;
+      this.repowered.add(x.id);
     }
+  }
+
+  /**
+   * Pays for a grid expansion in the region where it brings the most: the own waiting projects and the best free
+   * sites are valued with and without it, until its capacity is used up.
+   */
+  private expandGrids(): void {
+    if (!this.p.foresight || !Number.isFinite(this.p.expandEdge)) return;
+    const { expandMw, expandQuarters } = this.v.constants;
+    if (this.v.quartersLeft <= expandQuarters) return;
+    let best: { r: RegionKey; net: number } | null = null;
+    for (const r of Object.keys(this.v.grid) as RegionKey[]) {
+      const g = this.v.grid[r];
+      // not while there is room (or capacity of its own to come), and only with money for the plants as well
+      if (g.work || g.expandCost > this.freeRoom() * 0.5 || this.free[r] - this.othersClaim[r] >= expandMw / 2)
+        continue;
+      const { gain, capex } = this.expansionGain(r, expandMw);
+      const net = gain - g.expandCost * this.p.expandEdge;
+      if (net <= 0 || g.expandCost + capex > this.freeRoom() + this.cashFlow() * expandQuarters) continue;
+      if (!best || net > best.net) best = { r, net };
+    }
+    if (!best) return;
+    const cost = this.v.grid[best.r].expandCost;
+    if (!this.afford(cost)) return;
+    this.spend({ type: 'expandGrid', region: best.r }, cost);
+    this.expanding.add(best.r);
+  }
+
+  /** Net worth gained by `mw` more grid in region `r`, and the money the new projects need. */
+  private expansionGain(r: RegionKey, mw: number): { gain: number; capex: number } {
+    const both = (value: () => number): number => {
+      const without = Math.max(0, value());
+      this.expanding.add(r);
+      const gain = value() - without;
+      this.expanding.delete(r);
+      return gain;
+    };
+    let left = mw;
+    let gain = 0;
+    let capex = 0;
+    const wait = this.v.constants.expandQuarters;
+    const mine = this.mine().filter((x) => x.r === r && x.type);
+    for (const x of mine) {
+      const lack = x.grid ? Math.min(left, x.mw - feedMw(x)) : 0;
+      if (lack <= 0) continue;
+      for (let k = wait; k < this.left; k++)
+        gain += this.revenueAt(x, x.type!, x.size, k, (x.own?.eff ?? 1) * (lack / x.mw));
+      left -= lack;
+    }
+    for (const x of mine) {
+      if (x.grid || x.permit === 'rejected' || this.connectedNow.has(x.id) || x.mw > left) continue;
+      const g = both(() => this.projectValue(x, x.type!, x.size, x.built ? 'built' : 'approved'));
+      if (g <= 0) continue;
+      gain += g;
+      left -= x.mw;
+    }
+    const uses = this.v.sites
+      .filter((x) => x.r === r && x.owner < 0)
+      .map((x) => {
+        const without = Math.max(0, this.bestType(x, 'new')?.value ?? 0);
+        this.expanding.add(r);
+        const b = this.bestType(x, 'new');
+        this.expanding.delete(r);
+        return { gain: (b?.value ?? 0) - without, mw: b ? plantDef(b.t, b.size).mw : 0, capex: b?.capex ?? 0 };
+      });
+    for (const { x, cost } of this.repowerable())
+      if (x.r === r && !this.repowered.has(x.id) && this.left > wait)
+        uses.push({ gain: this.repowerValue(x, cost, wait), mw: repowerNeed(x), capex: cost });
+    for (const u of uses.filter((u) => u.gain > 0).sort((a, b) => b.gain / b.mw - a.gain / a.mw)) {
+      if (u.mw > left) continue;
+      gain += u.gain;
+      capex += u.capex;
+      left -= u.mw;
+    }
+    return { gain, capex };
   }
 
   /** Project limits; with `scaleWithCash` they grow with the uncommitted financing room. */

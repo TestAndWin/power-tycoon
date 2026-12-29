@@ -21,7 +21,7 @@ import {
   type RegionKey,
   type SiteView,
 } from '@power-tycoon/engine';
-import { esc, money, mwh, pct, QN } from '../format.js';
+import { esc, money, mwh, pct, QN, quarters } from '../format.js';
 import { playerColor } from '../players.js';
 import { geo, quad, redrawStill } from '../scene/index.js';
 import { UI } from '../state.js';
@@ -39,7 +39,18 @@ import {
   TODO_TEXT,
 } from '../texts.js';
 import { crest } from './companies.js';
-import { btn, disabledUnless, fundsHint, help, shortName, siteOptions, siteStatus, todo, V } from './common.js';
+import {
+  btn,
+  disabledUnless,
+  fundsHint,
+  help,
+  optionFor,
+  shortName,
+  siteOptions,
+  siteStatus,
+  todo,
+  V,
+} from './common.js';
 
 function gridBar(r: RegionKey): string {
   const g = V().grid[r],
@@ -104,6 +115,7 @@ export function vSites(): string {
         <div class="rclimate">${climate}${pressure}</div>
         ${gridBar(r)}
         <button class="btn small reserve" data-act="reserve" data-v="${r}" title="Hält ${v.constants.reserveMw} MW Netzkapazität ${v.constants.reserveQuarters} Quartale für dich frei" ${disabledUnless({ type: 'reserveGrid', region: r })}>${v.constants.reserveMw} MW reservieren <small>${money(v.constants.reserveCost, true)}</small></button>
+        ${expansion(r)}
       </div>
       <div class="scene"><canvas data-scene="${r}" aria-hidden="true"></canvas><div class="hits">${hits(r)}</div>
         <div class="rplate"><b>${REGION_TEXT[r].name}</b><span>${R.types.map((t) => PLANT_NAME[t]).join(' · ')}</span></div>
@@ -111,6 +123,22 @@ export function vSites(): string {
     </section>
     <aside class="panel" id="detail">${detail()}</aside>
   </div>`;
+}
+/** The grid expansion under construction in region `r`, or the button to pay for one. */
+function expansion(r: RegionKey): string {
+  const v = V(),
+    G = v.grid[r],
+    c = v.constants;
+  if (G.work) {
+    const mine = G.work.playerId === v.playerId,
+      who = mine ? 'Dein Netzausbau' : `Netzausbau von ${esc(shortName(v.players[G.work.playerId]!))}`;
+    return `<span class="ctok work" title="${who}: ${G.work.mw} MW mehr, danach ${quarters(c.expandPriority)} für ${mine ? 'dich' : 'diesen Konzern'} reserviert"><i aria-hidden="true">+</i>${G.work.mw} MW in ${quarters(G.work.left, true)}</span>`;
+  }
+  const opt = optionFor({ type: 'expandGrid', region: r });
+  if (!opt) return '';
+  if (UI.confirm === 'expandGrid:' + r)
+    return `<button class="btn small confirm reserve" data-act="expandGrid" data-v="${r}" data-ok="1">${money(opt.cost, true)} zahlen? Bestätigen</button>`;
+  return `<button class="btn small reserve" data-act="expandGrid" data-v="${r}" title="${c.expandMw} MW mehr Netz in ${quarters(c.expandQuarters, true)}. Danach sind sie ${quarters(c.expandPriority)} für dich reserviert, der Rest ist dann für alle frei. Jeder weitere Ausbau hier wird teurer. Das Geld zählt nicht zum Vermögen." ${disabledUnless(opt.action)}>+${c.expandMw} MW bauen <small>${money(opt.cost, true)}</small></button>`;
 }
 /**
  * Selects a plot without re-rendering the view: only the hit highlight and the detail panel change,
@@ -224,7 +252,7 @@ function regionDesk(): string {
 function noGridHint(r: RegionKey): string {
   const v = V(),
     swap = v.sites.some((s) => s.r === r && s.owner === v.playerId && operating(s));
-  return `<p class="hint">Im Netz ist gerade nichts frei. ${swap ? 'Du kannst eine andere deiner Anlagen in dieser Region abschalten oder auf den Netzausbau warten.' : 'Warte auf den Netzausbau.'}</p>`;
+  return `<p class="hint">Im Netz ist gerade nichts frei. ${swap ? 'Du kannst eine andere deiner Anlagen in dieser Region abschalten, oben den Netzausbau bezahlen oder warten.' : 'Bezahl oben den Netzausbau oder warte, bis etwas frei wird.'}</p>`;
 }
 
 /** Facts and actions of the selected site. The actions are exactly the engine's options for it. */

@@ -28,6 +28,7 @@ import {
   isStore,
   operating,
   rejectChance,
+  advanceGridWorks,
   raiseFeedIn,
   resetSite,
   salaries,
@@ -423,6 +424,7 @@ export async function endQuarter(
   updateSpread(g);
   const price = g.price * g.fx!.price;
   expireReservations(g);
+  advanceGridWorks(g, events);
   raiseFeedIn(g, events);
   g.phase = 'quarterEnd';
   const rivals = await rivalTurns(g, opponents, human);

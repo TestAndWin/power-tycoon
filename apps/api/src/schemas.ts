@@ -35,6 +35,7 @@ export const ActionSchema = Type.Union([
   site('repairService'),
   site('sellSite'),
   Type.Object({ type: Type.Literal('reserveGrid'), region: oneOf(REGION_KEYS) }),
+  Type.Object({ type: Type.Literal('expandGrid'), region: oneOf(REGION_KEYS) }),
   Type.Object({ type: Type.Literal('acceptContract'), offerId: Type.Integer({ minimum: 0 }) }),
   Type.Object({ type: Type.Literal('borrow'), amount: Money }),
   Type.Object({ type: Type.Literal('repay'), amount: Type.Union([Money, Type.Literal('all')]) }),

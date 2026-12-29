@@ -160,6 +160,15 @@ export interface Reservation {
   left: number;
 }
 
+/** A grid expansion under construction, paid by player `pid`. */
+export interface GridWork {
+  pid: PlayerId;
+  r: RegionKey;
+  mw: number;
+  /** Quarter ends until it is finished. */
+  left: number;
+}
+
 export interface Fx {
   wind: number;
   solar: number;
@@ -204,6 +213,9 @@ export interface GameState {
   sites: Site[];
   grid: Record<RegionKey, number>;
   res: Reservation[];
+  /** Grid expansions under construction and the number paid for so far per region (missing in older games). */
+  works?: GridWork[];
+  expansions?: Partial<Record<RegionKey, number>>;
   base: number;
   target: number;
   price: number;
@@ -239,6 +251,7 @@ export type Action =
   | { type: 'repairService'; siteId: string }
   | { type: 'sellSite'; siteId: string }
   | { type: 'reserveGrid'; region: RegionKey }
+  | { type: 'expandGrid'; region: RegionKey }
   | { type: 'acceptContract'; offerId: number }
   | { type: 'borrow'; amount: number }
   | { type: 'repay'; amount: number | 'all' }
@@ -282,6 +295,7 @@ export type ErrorCode =
   | 'invalidPlantType'
   | 'invalidState'
   | 'noGridCapacity'
+  | 'gridWorkRunning'
   | 'contractLimit'
   | 'creditLimit'
   | 'invalidAmount'
@@ -340,6 +354,8 @@ export type GameEvent =
   | { type: 'repairFailed'; playerId: PlayerId; siteId: string }
   | { type: 'siteSold'; playerId: PlayerId; siteId: string; amount: number }
   | { type: 'gridReserved'; playerId: PlayerId; region: RegionKey; mw: number; cost: number }
+  | { type: 'gridWorkStarted'; playerId: PlayerId; region: RegionKey; mw: number; cost: number }
+  | { type: 'gridWorkDone'; playerId: PlayerId; region: RegionKey; mw: number }
   | {
       type: 'contractAccepted';
       playerId: PlayerId;
@@ -624,6 +640,10 @@ export interface GridView {
   myReservations: { mw: number; left: number }[];
   /** Free capacity for the viewer (own reservations count as free). */
   free: number;
+  /** The expansion under construction; `left` = quarters until its capacity can be used. */
+  work: { playerId: PlayerId; mw: number; left: number } | null;
+  /** Price of the next expansion. */
+  expandCost: number;
   /** Net solar load (MW, see `solarLoad`) and the average loss of the solar capture rate over a year (0..1). */
   solarMw: number;
   solarLoss: number;
@@ -709,6 +729,9 @@ export interface PlayerView {
     reserveMw: number;
     reserveCost: number;
     reserveQuarters: number;
+    expandMw: number;
+    expandQuarters: number;
+    expandPriority: number;
     selfRepairCost: number;
     maxTricks: number;
     minCredit: number;
