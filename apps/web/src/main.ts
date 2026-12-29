@@ -310,6 +310,10 @@ async function startGame(): Promise<void> {
 
 /** Opens an area: the object in the office, or a tab on the phone. */
 function openArea(v: string): void {
+  if (!UI.folder) UI.trail = [];
+  else if (UI.folder !== v) UI.trail.push(UI.folder);
+  // back in an area visited before: its own way back counts
+  if (UI.trail.includes(v)) UI.trail.length = UI.trail.indexOf(v);
   UI.tab = v;
   UI.folder = isPhone() ? null : v;
   UI.more = false;
@@ -330,9 +334,10 @@ let rulesBack = (): void => closeModal();
 const A: Record<string, (v: string, el: HTMLElement) => void> = {
   tab: (v) => openArea(v),
   more: () => toggleMore(),
+  /** Back to the area this one was opened from, or to the office. */
   closeFolder: () => {
-    UI.folder = null;
-    UI.tab = 'overview';
+    UI.folder = UI.trail.pop() ?? null;
+    UI.tab = UI.folder ?? 'overview';
     render();
   },
   lamp: () => toggleLamp(),
@@ -511,7 +516,10 @@ document.addEventListener('keydown', (e) => {
 });
 // a click on the dimmed office around the opened object closes it
 document.addEventListener('click', (e) => {
-  if (e.target === $('#folder') && UI.folder) A.closeFolder!('', document.body);
+  if (e.target === $('#folder') && UI.folder) {
+    UI.trail = [];
+    A.closeFolder!('', document.body);
+  }
 });
 let rzT: ReturnType<typeof setTimeout> | undefined;
 let wasPhone = isPhone();

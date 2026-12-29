@@ -180,7 +180,7 @@ rival folder.
   objects, people, light), reusing `effects.ts` (texture, vignette) and `palette.ts`. The HQ level picks the
   room. Hotspots are HTML buttons absolutely positioned from the same geometry the scene uses.
 - Opened objects: `ui/devices.ts` (object per area, camera zoom); `vSites`, `vMarket`, … render into the
-  object's screen or sheet. The header of every object shows cash, loan and quarter (`wallet`), except the bank, whose page has them anyway, and the newspaper, the awards and the phone. A click on cash or loan there opens the bank. `UI.tab` stays as the state of the open area so the phone's bottom bar and
+  object's screen or sheet. The header of every object shows cash, loan and quarter (`wallet`), except the bank, whose page has them anyway, and the newspaper, the awards and the phone. A click on cash or loan there opens the bank. "Back" leads to the object an area was opened from (`UI.trail`), otherwise to the office. `UI.tab` stays as the state of the open area so the phone's bottom bar and
   the desktop objects share it.
 - Engine: new actions `hireExecutive`, `fireExecutive`, `decide`, `upgradeHq`; new state `Player.board`,
   `Player.hq`, `Player.decision`; view fields for them; new events (`executiveHired`, `decisionOffered`,

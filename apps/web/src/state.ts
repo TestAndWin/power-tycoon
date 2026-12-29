@@ -13,6 +13,8 @@ export const UI = {
   confirm: null as string | null,
   /** Desktop: the area opened from the office (a key as in `tab`), null = the office. */
   folder: null as string | null,
+  /** Desktop: the areas the open one was reached from, the last one is where "back" leads. */
+  trail: [] as string[],
   /** Phone: the sheet with the areas that have no place of their own in the bottom bar is open. */
   more: false,
 };
