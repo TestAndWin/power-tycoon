@@ -20,6 +20,8 @@ export interface LayoutCell {
 
 /** Yield lost in the cable per field of distance to the substation. */
 export const CABLE_LOSS = 0.02;
+/** Yield a turbine loses for each turbine directly above or below it. */
+export const SIDE_LOSS = 0.08;
 /** Share of the best possible yield that still counts as the worst layout (0.80); the best one gives 1.15. */
 const SCORE_FLOOR = 0.7;
 
@@ -103,7 +105,7 @@ export class LayoutField {
       for (let d = 1; d <= 3; d++) if (t.c - d >= 0 && this.at(t.c - d, t.r).on) y *= 0.72 + (d - 1) * 0.08;
       for (const dr of [-1, 1]) {
         const n = t.r + dr >= 0 && t.r + dr < this.rows ? this.at(t.c, t.r + dr) : null;
-        if (n && n.on) y *= 0.92;
+        if (n && n.on) y *= 1 - SIDE_LOSS;
       }
     }
     return y;
@@ -128,6 +130,14 @@ export class LayoutField {
         if (t.on) for (let d = 1; d <= 3; d++) if (t.c + d < this.cols) wake.add(t.c + d + ',' + t.r);
       }
     return wake;
+  }
+
+  /** Cells directly above or below a placed turbine ("c,r"). */
+  beside(): Set<string> {
+    const beside = new Set<string>();
+    if (this.kind !== 'solar')
+      for (const t of this.cells) if (t.on) for (const dr of [-1, 1]) beside.add(t.c + ',' + (t.r + dr));
+    return beside;
   }
 }
 
@@ -159,12 +169,13 @@ export function miniLayout(x: SiteView, R: Random): Promise<number> {
           : [
               [String(N), `Setze ${N} Windräder auf dunkelgrüne Felder${off ? '' : ', nicht auf Siedlungen'}.`],
               ['→', 'Halte rechts davon drei Felder frei, dort bremst der Nachlauf.'],
+              ['↕', `Direkt übereinander verlieren beide Windräder ${Math.round(SIDE_LOSS * 100)} %.`],
               ['⚡', `Bleib nah am Umspannwerk: Jedes Feld Abstand kostet ${Math.round(CABLE_LOSS * 100)} %.`],
             ],
       )}
       <div class="hud"><span>${solar ? 'Süden ↓' : 'Wind → von Westen'}</span><span id="lScore">Wirkungsgrad –</span><span id="lCnt">0/${N}</span></div>
       <div class="laywrap ${solar ? 'sunny' : 'windy'}"><div class="lay" id="lay" style="grid-template-columns:repeat(${C},minmax(0,1fr))"></div></div>
-      <div class="legend"><span><i class="lg" style="background:${col(0.75)}"></i>${solar ? 'wenig Sonne' : 'schwacher Wind'}</span><span><i class="lg" style="background:${col(1.1)}"></i>${solar ? 'viel Sonne' : 'starker Wind'}</span>${solar ? '<span><i class="lg" style="background:#7f9a7c"></i>Schatten</span>' : ''}${off ? '' : `<span><i class="lg block"></i>${solar ? 'Schutzgebiet' : 'Siedlung'}</span>`}${solar ? '' : '<span><i class="lg wakeL"></i>Nachlauf</span>'}<span><i class="lg sub"></i>Umspannwerk</span></div>
+      <div class="legend"><span><i class="lg" style="background:${col(0.75)}"></i>${solar ? 'wenig Sonne' : 'schwacher Wind'}</span><span><i class="lg" style="background:${col(1.1)}"></i>${solar ? 'viel Sonne' : 'starker Wind'}</span>${solar ? '<span><i class="lg" style="background:#7f9a7c"></i>Schatten</span>' : ''}${off ? '' : `<span><i class="lg block"></i>${solar ? 'Schutzgebiet' : 'Siedlung'}</span>`}${solar ? '' : '<span><i class="lg wakeL"></i>Nachlauf</span><span><i class="lg besideL"></i>Übereinander</span>'}<span><i class="lg sub"></i>Umspannwerk</span></div>
       <div class="foot"><button class="btn primary big" id="lOk" disabled>Layout übernehmen</button></div>`,
       { locked: true, minigame: true, cls: 'dark plan' },
     );
@@ -185,11 +196,12 @@ export function miniLayout(x: SiteView, R: Random): Promise<number> {
               : '';
     function draw(): void {
       const n = field.placed();
-      const wake = field.wake();
+      const wake = field.wake(),
+        beside = field.beside();
       lay.innerHTML = cells
         .map(
           (t, k) =>
-            `<button class="lc ${t.kind === 'block' ? 'block' : ''} ${t.kind === 'sub' ? 'sub' : ''} ${t.kind === 'shade' ? 'shade' : ''} ${off ? 'sea' : ''} ${wake.has(t.c + ',' + t.r) && !t.on ? 'wake' : ''} ${t.on ? 'on' : ''}" data-k="${k}" style="--bg:${t.kind === 'shade' ? '#7f9a7c' : col(t.v)}" aria-label="Feld ${t.c + 1},${t.r + 1}${t.on ? ' belegt' : ''}${t.kind === 'block' ? ' gesperrt' : ''}${t.kind === 'sub' ? ' Umspannwerk' : ''}" title="${t.kind === 'sub' ? 'Umspannwerk' : `Kabelverlust ${Math.round((1 - field.cable(t)) * 100)} %`}" ${t.kind === 'block' || t.kind === 'sub' ? 'disabled' : ''}>${icon(t)}</button>`,
+            `<button class="lc ${t.kind === 'block' ? 'block' : ''} ${t.kind === 'sub' ? 'sub' : ''} ${t.kind === 'shade' ? 'shade' : ''} ${off ? 'sea' : ''} ${wake.has(t.c + ',' + t.r) && !t.on ? 'wake' : ''} ${beside.has(t.c + ',' + t.r) && t.kind === 'ok' && !t.on ? 'beside' : ''} ${t.on ? 'on' : ''}" data-k="${k}" style="--bg:${t.kind === 'shade' ? '#7f9a7c' : col(t.v)}" aria-label="Feld ${t.c + 1},${t.r + 1}${t.on ? ' belegt' : ''}${t.kind === 'block' ? ' gesperrt' : ''}${t.kind === 'sub' ? ' Umspannwerk' : ''}" title="${t.kind === 'sub' ? 'Umspannwerk' : `Kabelverlust ${Math.round((1 - field.cable(t)) * 100)} %`}" ${t.kind === 'block' || t.kind === 'sub' ? 'disabled' : ''}>${icon(t)}</button>`,
         )
         .join('');
       $('#lCnt')!.textContent = n + '/' + N;

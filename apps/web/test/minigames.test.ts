@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '@power-tycoon/engine';
 import { createCablePuzzle, E_, isConnected, powered, rotate, W_, type CablePuzzle } from '../src/minigames/cable.js';
 import { FrequencyControl } from '../src/minigames/frequency.js';
-import { CABLE_LOSS, LayoutField } from '../src/minigames/layout.js';
+import { CABLE_LOSS, LayoutField, SIDE_LOSS } from '../src/minigames/layout.js';
 import { RotorAssembly } from '../src/minigames/rotor.js';
 import { SLOTS, STORE_CAP, StorageSchedule } from '../src/minigames/storage.js';
 
@@ -50,6 +50,9 @@ describe('layout', () => {
     const behind = wind.cells.indexOf(wind.at(2, 2));
     expect(wind.yieldOf(behind)).toBeCloseTo(wind.at(2, 2).v * wind.cable(wind.at(2, 2)) * 0.72);
     expect([...wind.wake()]).toEqual(['2,2', '3,2', '4,2']);
+    const above = wind.cells.indexOf(wind.at(1, 1));
+    expect(wind.yieldOf(above)).toBeCloseTo(wind.at(1, 1).v * wind.cable(wind.at(1, 1)) * (1 - SIDE_LOSS));
+    expect([...wind.beside()]).toEqual(['1,1', '1,3']);
     const sun = new LayoutField('solar', createRng(5));
     const k = sun.cells.findIndex((c) => c.r === 1 && c.kind === 'ok' && sun.at(c.c, 2).kind === 'ok');
     const south = sun.cells.indexOf(sun.at(sun.cells[k]!.c, 2));
