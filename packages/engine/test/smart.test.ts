@@ -108,6 +108,23 @@ describe('SmartOpponent', () => {
     expect(sells(await decide(g, 1, { ...SMART_PARAMS, sellStuck: false }))).toEqual([]);
   });
 
+  it('starts a replacement when a lawsuit holds up its project', async () => {
+    const g = newGame(5, true);
+    g.players[1]!.cash = 22e6;
+    g.players[1]!.loan = 20e6;
+    for (const x of g.sites) if (x.r === 'ib') x.surveyed = [0, 1, 2, 3];
+    const x = setupSite(g, 'ib4', 1, 'approved', 'solar');
+    Object.assign(x, { permit: 'pending', permitLeft: 3 });
+    const leases = async (replaceSued = true) =>
+      (await new SmartOpponent({ ...SMART_PARAMS, replaceSued, noise: 0 }).decide(playerView(g, 1), [], ctx(1))).filter(
+        (a) => a.type === 'lease',
+      ).length;
+    expect(await leases()).toBe(0); // the money is meant for the project under way
+    x.suedTurn = g.turn;
+    expect(await leases(false)).toBe(0);
+    expect(await leases()).toBe(1);
+  });
+
   it('strikes back at a human who tricked it, even if the human is no threat', async () => {
     const g = newGame(8, true);
     g.players[1]!.cash = 120e6;

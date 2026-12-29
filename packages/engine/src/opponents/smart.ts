@@ -98,6 +98,8 @@ export interface SmartParams {
   expandEdge: number;
   /** Accept PPA contracts that are covered by own generation. */
   contracts: boolean;
+  /** Start a quicker replacement with the money of a project that a lawsuit holds up. */
+  replaceSued: boolean;
   /** Reserve grid capacity for own projects that will need it soon. */
   reservations: boolean;
   /** Probability per quarter to consider lobby tricks at all. */
@@ -175,6 +177,7 @@ export const SMART_PARAMS: SmartParams = {
   valueSurveys: true,
   lateGame: true,
   scaleWithCash: true,
+  replaceSued: true,
   sellStuck: true,
   diversify: true,
   trickTiming: true,
@@ -726,11 +729,15 @@ class Planner {
     return c;
   }
 
-  /** Money still needed to finish the own projects that are under way. */
-  private committed(): number {
+  /**
+   * Money still needed to finish the own projects that are under way; `before`: without those that a lawsuit
+   * holds up for longer than that many quarters.
+   */
+  private committed(before = Infinity): number {
     let c = 0;
     for (const x of this.mine()) {
       if (!x.type || x.permit === 'rejected') continue;
+      if (this.heldUp(x, before)) continue;
       if (!x.built && !this.builtNow.has(x.id)) c += costsFor(this.v, x.size)[x.type].build;
       if (!x.grid && !this.connectedNow.has(x.id)) c += plantDef(x.type, x.size).grid;
     }
@@ -758,9 +765,14 @@ class Planner {
     return this.p.bigProjects ? Math.max(capex, 0.5 * Math.max(0, this.freeRoom())) : capex;
   }
 
-  /** Financing room that is neither spent nor needed for the projects under way. */
-  private freeRoom(): number {
-    return this.me.creditLimit * this.p.debtRatio - this.loan + this.cash - this.buffer() - this.committed();
+  /** Financing room that is neither spent nor needed for the projects under way (`before`: see `committed`). */
+  private freeRoom(before = Infinity): number {
+    return this.me.creditLimit * this.p.debtRatio - this.loan + this.cash - this.buffer() - this.committed(before);
+  }
+
+  /** Does a lawsuit hold up the permit of `x` for more than `quarters`? Its money can work elsewhere first. */
+  private heldUp(x: SiteView, quarters: number): boolean {
+    return this.p.replaceSued && x.permit === 'pending' && x.peace > 0 && (x.own?.permitLeft ?? 0) > quarters;
   }
 
   /* ---------- plan ---------- */
@@ -1069,8 +1081,9 @@ class Planner {
     for (const { x, b } of scored) {
       const lim = this.limits();
       if (leases >= lim.leases || pending >= lim.pending) break;
-      // the whole project should be financeable within the next quarters, after the projects under way
-      const room = this.freeRoom();
+      // the whole project should be financeable within the next quarters, after the projects under way (but
+      // ahead of sued ones that get their permit later)
+      const room = this.freeRoom(plantDef(b.t, b.size).permitQ[1]);
       const inflow = this.p.bigProjects ? this.cashFlow() * avgPermitQ(plantDef(b.t, b.size)) : 0;
       if (b.capex > room * 1.2 + inflow) continue;
       const permit = plantDef(b.t, b.size).permit;
@@ -1098,14 +1111,13 @@ class Planner {
     }
     // expected return with regional averages: cheap leases in good regions first; only projects that could be
     // financed soon (as in `newSites`), or the rival pays for surveys of offshore sites it cannot afford
-    const room = this.freeRoom();
     const unknown = free
       .filter((x) => !x.known)
       .map((x) => ({ x, b: this.bestType(x, 'new') }))
       .filter((s) => s.b && s.b.value > 0)
       .filter((s) => {
         const inflow = this.p.bigProjects ? this.cashFlow() * avgPermitQ(plantDef(s.b!.t, s.b!.size)) : 0;
-        return s.b!.capex <= room * 1.2 + inflow;
+        return s.b!.capex <= this.freeRoom(plantDef(s.b!.t, s.b!.size).permitQ[1]) * 1.2 + inflow;
       })
       .map((s) => ({ x: s.x, score: s.b!.value / s.b!.capex + (this.ctx.profile.pref.includes(s.x.r) ? 0.05 : 0) }))
       .sort((a, b) => b.score - a.score);

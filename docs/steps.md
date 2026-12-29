@@ -368,6 +368,13 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       each, seeds 2000–2054 and 3000–3054, without → with: rivals 520 → 510 M€, best rival 597 → 592 M€, skilled bot
       32 % → 36 % wins (no clear difference), cash per company at the end 205 → 177 M€. In 5-year games the
       rivals do not use it (the grid does not fill up)
+- [x] Play-test (after one year the player had 3 plants, the three rivals together 3; one of them none, but 27 M€):
+      it had been sued three times and kept the money for the projects held up. Rivals now start a quicker
+      replacement with that money (`SMART_PARAMS.replaceSued`). Simulated, off → on (180 games each, seeds from 5000
+      and 6000): rivals sued twice in the first year have 0.4 → 1.0 plants after it and 21 → 10 M€ cash, all three
+      together 3.2 → 3.9 plants. Half of the companies with, half without it in the same game: final net worth
+      +1.7 ± 0.8 M€ in 5 years (200 games), no measurable difference in 10 years (+2 ± 8 M€, 260 games). Not waiting
+      for any slow permit (sued or not) brought nothing more
 
 ## Step 2 – LLM rivals (separate planning later)
 
