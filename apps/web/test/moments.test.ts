@@ -39,7 +39,11 @@ describe('rivalMoods', () => {
 
 describe('overtakers', () => {
   it('names a rival who passed the player between two quarter ends', () => {
-    expect(overtakers(view([50, 60], [40, 70]))).toEqual([1]);
-    expect(overtakers(view([30, 60], [40, 70]))).toEqual([]);
+    expect(overtakers(view([50, 50, 50, 60], [50, 40, 40, 70]))).toEqual([1]);
+    expect(overtakers(view([50, 50, 30, 60], [50, 40, 40, 70]))).toEqual([]);
+  });
+  it('stays quiet before the third quarter is played', () => {
+    expect(overtakers(view([50, 60], [50, 70]))).toEqual([]);
+    expect(overtakers(view([50, 50, 60], [50, 40, 70]))).toEqual([]);
   });
 });

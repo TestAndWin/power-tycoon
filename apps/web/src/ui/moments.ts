@@ -34,8 +34,14 @@ const worthAt = (v: PlayerView, id: number, back: number): number | null => {
   const h = v.players[id]!.hist;
   return h.length > back ? (h[h.length - 1 - back] ?? null) : null;
 };
-/** Rivals that were behind the player at the end of the last quarter and are ahead at the end of this one. */
+/** All companies start with the same worth, so the ranking says nothing before this many quarters are played. */
+const FIRST_OVERTAKE_QUARTER = 3;
+/**
+ * Rivals that were behind the player at the end of the last quarter and are ahead at the end of this one.
+ * None in the first quarters. `hist` also holds the worth at the start of the game.
+ */
 export function overtakers(v: PlayerView): number[] {
+  if (v.players[v.playerId]!.hist.length <= FIRST_OVERTAKE_QUARTER) return [];
   const me = v.playerId,
     w = (id: number, back: number) => worthAt(v, id, back) ?? 0;
   return v.players

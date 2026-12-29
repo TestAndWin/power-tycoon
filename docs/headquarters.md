@@ -82,7 +82,7 @@ header, the board messages and the documents look the same as on desktop.
   urgent ones first, what was done in this quarter crossed out). They replaced the board's speech bubbles; only a
   calling rival still speaks in one (`rivalCall()`), above the phone.
 - **Rival CEOs** call on the phone: after a lobby trick against the player that was traced, after winning
-  a cable duel, when they overtake the player in rank. Texts per persona (`AI_DEF`) in `texts.ts`; the
+  a cable duel, when they overtake the player in rank (after the third quarter at the earliest). Texts per persona (`AI_DEF`) in `texts.ts`; the
   engine only emits the events it emits today.
 - The **quarter report** becomes a board meeting at the conference table: the CFO presents revenue and
   costs, then the rival moves are played as reports from the board members.
