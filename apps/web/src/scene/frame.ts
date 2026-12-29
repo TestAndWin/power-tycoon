@@ -18,6 +18,8 @@ export interface Frame {
   ctx: Ctx;
   W: number;
   H: number;
+  /** Ground drawn beyond the left, right and lower edge, so a camera move can centre the outer plots. */
+  pad: number;
   r: RegionKey;
   /** Small preview (fewer details). */
   mini: boolean;

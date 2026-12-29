@@ -194,23 +194,23 @@ function tree(ctx: Ctx, x: number, y: number, s: number, r: RegionKey, se: Seaso
 
 /** The ground below the horizon: animated sea, or fields with farm tracks and trees at the edges. */
 export function drawGround(fr: Frame): void {
-  const { ctx, W, H, r, mini, q, se, g, t, d, low, wf, F, L } = fr,
+  const { ctx, W, H, pad, r, mini, q, se, g, t, d, low, wf, F, L } = fr,
     hz = g.hz;
   if (r === 'ns') {
     const wg = ctx.createLinearGradient(0, hz, 0, H);
     wg.addColorStop(0, mix('#0d2440', q === 0 ? '#7a98ab' : mix('#4a93c2', '#e0a070', low * 0.35), d));
     wg.addColorStop(1, mix('#061526', q === 0 ? '#34556b' : '#18577f', d));
     ctx.fillStyle = wg;
-    ctx.fillRect(0, hz, W, H - hz);
+    ctx.fillRect(-pad, hz, W + 2 * pad, H - hz + pad);
     ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.15 * d})`;
     ctx.lineWidth = 1;
-    for (let k = 0; k < 22; k++) {
+    for (let k = 0; k < (pad ? 28 : 22); k++) {
       const y = hz + (H - hz) * Math.pow(k / 22, 1.4) + 2,
         amp = 1 + k * 0.12;
       ctx.beginPath();
-      for (let x = 0; x <= W; x += 12) {
+      for (let x = -pad; x <= W + pad; x += 12) {
         const yy = y + Math.sin(x / (18 + k * 2) + t * (1.2 + wf) + k) * amp;
-        if (x) ctx.lineTo(x, yy);
+        if (x > -pad) ctx.lineTo(x, yy);
         else ctx.moveTo(x, yy);
       }
       ctx.stroke();
@@ -220,7 +220,7 @@ export function drawGround(fr: Frame): void {
     bg.addColorStop(0, L(shade(F[0]!, 0.9)));
     bg.addColorStop(1, L(shade(F[0]!, 0.78)));
     ctx.fillStyle = bg;
-    ctx.fillRect(0, hz, W, H - hz);
+    ctx.fillRect(-pad, hz, W + 2 * pad, H - hz + pad);
     // farm tracks
     const rc = L(ROAD[r]![q === 0 ? 1 : 0]),
       Y0 = g.Y[0]! - 2,

@@ -4,7 +4,7 @@ import type { Cloud, Frame } from './frame.js';
 
 /** Draws the sky above the horizon and returns this frame's clouds (for their shadows). */
 export function drawSky(fr: Frame): Cloud[] {
-  const { ctx, W, r, mini, still, q, se, g, t, p, e, d, low, hzc, wf } = fr,
+  const { ctx, W, pad, r, mini, still, q, se, g, t, p, e, d, low, hzc, wf } = fr,
     hz = g.hz,
     clouds: Cloud[] = [];
   const sg = ctx.createLinearGradient(0, 0, 0, hz);
@@ -12,7 +12,7 @@ export function drawSky(fr: Frame): Cloud[] {
   sg.addColorStop(0.6, mix('#0d1838', mix(se.sky[0], '#c27a9c', low * 0.4), d));
   sg.addColorStop(1, mix('#2a3760', hzc, d));
   ctx.fillStyle = sg;
-  ctx.fillRect(0, 0, W, hz + 2);
+  ctx.fillRect(-pad, 0, W + 2 * pad, hz + 2);
   if (d < 0.7) {
     ctx.fillStyle = '#fff';
     for (let i = 0; i < 70; i++) {

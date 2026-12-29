@@ -182,6 +182,7 @@ function frame(sc: Scene, t: number, q: number, tDay = t): Frame {
     ctx,
     W,
     H,
+    pad: sc.fx?.focus ? Math.max(W, H) * 0.3 : 0,
     r,
     mini,
     still: RMO,
@@ -206,6 +207,12 @@ function frame(sc: Scene, t: number, q: number, tDay = t): Frame {
   };
 }
 
+/**
+ * Zoom from which on a cinematic camera has its plot in the centre. Sideways later: the hills at the horizon
+ * end at the edge of the scene.
+ */
+const CENTRED_AT = { x: 1.8, y: 1.4 };
+
 function drawScene(sc: Scene, t: number): void {
   const view = S.view,
     fx = sc.fx;
@@ -226,10 +233,11 @@ function drawScene(sc: Scene, t: number): void {
     const fp = plots.find((p) => p.x.id === fx.focus);
     const z = fx.zoom(s);
     if (fp && z !== 1) {
-      // move the plot towards the centre while zooming in
-      const k = (z - 1) / z,
+      // move the plot into the centre while zooming in (a bit higher: the caption covers the lower edge)
+      const k = clamp((z - 1) / (CENTRED_AT.x - 1), 0, 1),
+        ky = clamp((z - 1) / (CENTRED_AT.y - 1), 0, 1),
         cx = fp.qd.cx * k + (sc.W / 2) * (1 - k),
-        cy = (fp.qd.cy - fp.qd.bw * 0.2) * k + (sc.H / 2) * (1 - k);
+        cy = (fp.qd.cy - fp.qd.bw * 0.2 + (sc.H * 0.05) / z) * ky + (sc.H / 2) * (1 - ky);
       ctx.translate(sc.W / 2, sc.H / 2);
       ctx.scale(z, z);
       ctx.translate(-cx, -cy);

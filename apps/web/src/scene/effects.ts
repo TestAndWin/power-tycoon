@@ -32,21 +32,21 @@ export function noiseCanvas(): HTMLCanvasElement {
 }
 
 export function drawTexture(fr: Frame, pattern: CanvasPattern | null): void {
-  const { ctx, W, H, g } = fr,
+  const { ctx, W, H, pad, g } = fr,
     hz = g.hz;
   if (pattern) {
     ctx.fillStyle = pattern;
-    ctx.fillRect(0, hz, W, H - hz);
+    ctx.fillRect(-pad, hz, W + 2 * pad, H - hz + pad);
   }
 }
 
 export function drawCloudShadows(fr: Frame, clouds: Cloud[]): void {
-  const { ctx, W, H, g, d } = fr,
+  const { ctx, W, H, pad, g, d } = fr,
     hz = g.hz;
   if (d > 0.2) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, hz, W, H - hz);
+    ctx.rect(-pad, hz, W + 2 * pad, H - hz + pad);
     ctx.clip();
     for (const [cx, s, i] of clouds) {
       const gy = hz + (H - hz) * (0.15 + 0.75 * h1(i + 31)),
@@ -70,21 +70,21 @@ export function drawCloudShadows(fr: Frame, clouds: Cloud[]): void {
 
 /** Atmosphere in front of the plots, weather and time-of-day light. */
 export function drawAtmosphere(fr: Frame): void {
-  const { ctx, W, H, r, mini, q, g, t, d, low, hzc, wf, L } = fr,
+  const { ctx, W, H, pad, r, mini, q, g, t, d, low, hzc, wf, L } = fr,
     hz = g.hz;
   // aerial perspective
   const ap = ctx.createLinearGradient(0, hz, 0, hz + (H - hz) * 0.45);
   ap.addColorStop(0, rgba(hzc, 0.3 * d));
   ap.addColorStop(1, rgba(hzc, 0));
   ctx.fillStyle = ap;
-  ctx.fillRect(0, hz, W, (H - hz) * 0.45);
+  ctx.fillRect(-pad, hz, W + 2 * pad, (H - hz) * 0.45);
   // weather
   if (q === 0 && r !== 'ib') {
     const n = mini ? 25 : 80;
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     for (let i = 0; i < n; i++) {
       const x = (h1(i) * W + Math.sin(t * 0.7 + i) * 12 + t * 8 * wf) % W,
-        y = (h1(i + 100) * H + t * (14 + h1(i + 200) * 16)) % H,
+        y = (h1(i + 100) * H + t * (14 + h1(i + 200) * 16)) % (H + pad),
         s = 0.8 + h1(i + 300) * 1.7;
       ctx.beginPath();
       ctx.arc(x, y, s, 0, 7);
@@ -94,7 +94,7 @@ export function drawAtmosphere(fr: Frame): void {
     const LC = ['#c8642a', '#e0a03a', '#a84a22'];
     for (let i = 0; i < 18; i++) {
       const x = ((h1(i) * W + t * (18 + h1(i + 5) * 18) * wf) % (W + 20)) - 10,
-        y = (h1(i + 100) * H + t * (16 + h1(i + 9) * 12)) % H;
+        y = (h1(i + 100) * H + t * (16 + h1(i + 9) * 12)) % (H + pad);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(t * (1 + h1(i + 7) * 2) + i);
@@ -110,13 +110,13 @@ export function drawAtmosphere(fr: Frame): void {
     ctx.save();
     ctx.globalCompositeOperation = 'soft-light';
     ctx.fillStyle = `rgba(255,125,45,${0.75 * low})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-pad, 0, W + 2 * pad, H + pad);
     ctx.restore();
   }
   // night
   if (d < 1) {
     ctx.fillStyle = `rgba(6,12,32,${(1 - d) * 0.5})`;
-    ctx.fillRect(0, hz, W, H - hz);
+    ctx.fillRect(-pad, hz, W + 2 * pad, H - hz + pad);
   }
 }
 
