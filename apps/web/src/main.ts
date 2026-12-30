@@ -56,6 +56,7 @@ import { playMove } from './ui/move.js';
 import { recordRivalMoves } from './ui/rivals.js';
 import { showSettings } from './ui/settings.js';
 import { syncNear } from './ui/sites.js';
+import { initTips } from './ui/tip.js';
 
 /** Game length in years of a running game (for the "new game" dialog). */
 const yearsOf = (v: PlayerView | null): number | undefined => (v ? v.endYear - v.startYear : undefined);
@@ -605,6 +606,7 @@ window.addEventListener('resize', () => {
     }
   }, 150);
 });
+initTips();
 document.addEventListener('pointerover', (e) => {
   const h = (e.target as HTMLElement).closest?.<HTMLElement>('.hit');
   setHover(h ? (h.dataset.v ?? null) : null);

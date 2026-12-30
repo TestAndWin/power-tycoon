@@ -7,6 +7,7 @@ import type { RegionKey } from '@power-tycoon/engine';
 import { h1, mix, shade } from './color.js';
 import type { Ctx, Frame, Plot } from './frame.js';
 import { substationAt } from './flow.js';
+import { edgeTrees } from './landscape.js';
 
 const INK = 'rgba(42,32,22,.85)';
 /** Village rows: height between horizon (0) and lower edge (1) and number of houses in the row. */
@@ -197,7 +198,7 @@ function ship(fr: Frame, x: number, y: number, s: number, dir: number, k: number
 
 /** Everything around the plots; `plants` = finished plants of all companies in the region. */
 export function drawSettlement(fr: Frame, plants: number): void {
-  const { ctx, W, H, pad, g, r, t, still, L, q } = fr,
+  const { ctx, W, H, g, r, t, still, L } = fr,
     at = (f: number) => g.hz + (H - g.hz) * f;
   ctx.save();
   ctx.lineJoin = 'round';
@@ -215,23 +216,24 @@ export function drawSettlement(fr: Frame, plants: number): void {
   }
   if (plants > 0) powerLine(fr, 1);
   if (plants >= 4) powerLine(fr, -1);
-  // the road from the village to the farm tracks, with a car now and then
-  const ry = g.Y[1]!,
-    rx = g.X(-0.012, ry),
-    rh = Math.max(2, W * 0.004);
-  ctx.fillStyle = L(q === 0 ? '#e4e8ea' : '#b9a988');
-  ctx.fillRect(-pad, ry - rh, rx + pad + 1, rh * 2);
+  // everything standing on the ground, drawn back to front: trees, houses, factory, the car on the road
+  const all = edgeTrees(fr),
+    add = (y: number, draw: () => void): void => void all.push({ y, draw }),
+    ry = g.Y[1]!,
+    rx = g.X(-0.012, ry);
   if (plants >= 2 && !still) {
     const f = (t % 19) / 8;
     if (f < 1) {
       const s = W * 0.0085,
         x = f * rx;
-      ctx.lineWidth = 0.8;
-      ctx.strokeStyle = INK;
-      outlined(ctx, L(['#c64a34', '#2f5bd3', '#e3b53a'][Math.floor(t / 19) % 3]!), () =>
-        ctx.roundRect(x - s, ry - s * 0.75, s * 2, s * 0.7, s * 0.2),
-      );
-      outlined(ctx, L('#cfe0ea'), () => ctx.roundRect(x - s * 0.55, ry - s * 1.2, s * 1.1, s * 0.5, s * 0.2));
+      add(ry, () => {
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = INK;
+        outlined(ctx, L(['#c64a34', '#2f5bd3', '#e3b53a'][Math.floor(t / 19) % 3]!), () =>
+          ctx.roundRect(x - s, ry - s * 0.75, s * 2, s * 0.7, s * 0.2),
+        );
+        outlined(ctx, L('#cfe0ea'), () => ctx.roundRect(x - s * 0.55, ry - s * 1.2, s * 1.1, s * 0.5, s * 0.2));
+      });
     }
   }
   // houses fill the slots in a fixed mixed order
@@ -244,15 +246,19 @@ export function drawSettlement(fr: Frame, plants: number): void {
     for (let k = 0; k < cnt; k++, slot++) {
       const order = (slot * 7 + 3) % SLOTS;
       const x = (edge * (k + 0.55 + (h1(slot) - 0.5) * 0.3)) / cnt;
-      if (row === 1 && k === 1) church(fr, x, y, s * 1.05);
-      else if (order < n) house(fr, x, y, s, slot);
+      if (row === 1 && k === 1) add(y, () => church(fr, x, y, s * 1.05));
+      else if (order < n) {
+        const no = slot;
+        add(y, () => house(fr, x, y, s, no));
+      }
     }
   });
   if (plants >= FACTORY_FROM) {
     const y = at(0.13),
       s = W * 0.03 * g.sc(y);
-    factory(fr, g.X(1.04, y) + s * 0.6, y, s);
+    add(y, () => factory(fr, g.X(1.04, y) + s * 0.6, y, s));
   }
+  for (const e of all.sort((a, b) => a.y - b.y)) e.draw();
   ctx.restore();
 }
 

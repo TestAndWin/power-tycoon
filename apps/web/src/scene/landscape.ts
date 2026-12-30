@@ -192,9 +192,9 @@ function tree(ctx: Ctx, x: number, y: number, s: number, r: RegionKey, se: Seaso
   }
 }
 
-/** The ground below the horizon: animated sea, or fields with farm tracks and trees at the edges. */
+/** The ground below the horizon: animated sea, or fields with farm tracks and the village road. */
 export function drawGround(fr: Frame): void {
-  const { ctx, W, H, pad, r, mini, q, se, g, t, d, low, wf, F, L } = fr,
+  const { ctx, W, H, pad, r, mini, q, g, t, d, low, wf, F, L } = fr,
     hz = g.hz;
   if (r === 'ns') {
     const wg = ctx.createLinearGradient(0, hz, 0, H);
@@ -257,13 +257,59 @@ export function drawGround(fr: Frame): void {
           ctx.stroke();
         }
     }
-    for (let i = 0; i < 26; i++) {
-      const side = i % 2 ? 1 : -1,
-        yy = hz + (H - hz) * (0.04 + 0.94 * h1(i + 20)),
-        edge = W / 2 + side * W * 0.47 * g.sc(yy),
-        xx = edge + side * (8 + h1(i + 40) * (W / 2 - W * 0.47 * g.sc(yy) - 6));
-      if (xx < -10 || xx > W + 10) continue;
-      tree(ctx, xx, yy, Math.max(5, W * 0.018 * g.sc(yy)), r, se);
-    }
+    if (mini) for (const e of edgeTrees(fr)) e.draw();
+    else villageRoad(fr, rc);
   }
+}
+
+/** Something standing on the ground; `y` is where it stands, for drawing back to front. */
+export interface Standing {
+  y: number;
+  draw: () => void;
+}
+
+/** The trees left and right of the plots; none of them grows on the village road. */
+export function edgeTrees(fr: Frame): Standing[] {
+  const { ctx, W, H, r, g, se, mini } = fr,
+    hz = g.hz,
+    ry = g.Y[1]!,
+    rh = roadHalf(W),
+    out: Standing[] = [];
+  for (let i = 0; i < 26; i++) {
+    const side = i % 2 ? 1 : -1;
+    let y = hz + (H - hz) * (0.04 + 0.94 * h1(i + 20));
+    if (!mini && side < 0 && Math.abs(y - ry) < rh * 2) y = ry + (y < ry ? -rh * 2 : rh * 2.6);
+    const edge = W / 2 + side * W * 0.47 * g.sc(y),
+      x = edge + side * (8 + h1(i + 40) * (W / 2 - W * 0.47 * g.sc(y) - 6));
+    if (x < -10 || x > W + 10) continue;
+    out.push({ y, draw: () => tree(ctx, x, y, Math.max(5, W * 0.018 * g.sc(y)), r, se) });
+  }
+  return out;
+}
+
+const roadHalf = (W: number): number => Math.max(2.5, W * 0.0055);
+
+/** The road from the village to the farm tracks: same surface, with verges and wheel ruts. */
+function villageRoad(fr: Frame, surface: string): void {
+  const { ctx, W, pad, g } = fr,
+    y = g.Y[1]!,
+    h = roadHalf(W),
+    end = (yy: number): number => g.X(-0.006, yy);
+  ctx.fillStyle = surface;
+  ctx.beginPath();
+  ctx.moveTo(-pad, y - h);
+  ctx.lineTo(end(y - h), y - h);
+  ctx.lineTo(end(y + h), y + h);
+  ctx.lineTo(-pad, y + h);
+  ctx.fill();
+  const line = (dy: number, color: string, width: number): void => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(-pad, y + dy);
+    ctx.lineTo(g.X(-0.012, y + dy), y + dy);
+    ctx.stroke();
+  };
+  for (const dy of [-h, h]) line(dy, 'rgba(60,40,20,.38)', Math.max(1, W * 0.0011));
+  for (const dy of [-h * 0.35, h * 0.4]) line(dy, 'rgba(60,40,20,.16)', Math.max(1, W * 0.001));
 }
