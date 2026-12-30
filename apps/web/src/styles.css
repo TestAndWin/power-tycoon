@@ -5833,7 +5833,7 @@ body.phone .ticks {
   z-index: 4;
   right: 1.5%;
   bottom: 2%;
-  width: min(560px, 60%);
+  width: min(720px, 97%, max(66%, 600px));
 }
 .decortray header {
   display: flex;
