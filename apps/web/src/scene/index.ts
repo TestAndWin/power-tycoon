@@ -213,7 +213,8 @@ function loop(now: number): void {
   raf = requestAnimationFrame(loop);
   if (now - last < 33 || document.hidden) return;
   last = now;
-  const t = (now - T0) / 1000;
+  // the first animation frame can carry a time stamp from just before the page's own start
+  const t = Math.max(0, now - T0) / 1000;
   for (const sc of SC) if (sc.cv.isConnected) drawScene(sc, t);
 }
 

@@ -3,6 +3,7 @@ import { SEASON, type RegionKey } from '@power-tycoon/engine';
 import { h1, mix, shade } from './color.js';
 import type { Ctx, Frame, Light } from './frame.js';
 import { ROAD, type Season } from './palette.js';
+import { roadHalf, roadLine, spot, VILLAGE } from './village.js';
 
 /** Background at the horizon: dunes and a lighthouse, an offshore platform, Spanish hills or the Alps. */
 export function drawFarScenery(fr: Frame): void {
@@ -184,7 +185,7 @@ function tree(ctx: Ctx, x: number, y: number, s: number, r: RegionKey, se: Seaso
   ctx.beginPath();
   ctx.arc(x, y - s * 1.5, s * (r === 'ib' ? 0.8 : 1), 0, 7);
   ctx.fill();
-  if (se.snow) {
+  if (se.snow && r !== 'ib') {
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     ctx.beginPath();
     ctx.arc(x, y - s * 2, s * 0.55, Math.PI, 0);
@@ -192,7 +193,7 @@ function tree(ctx: Ctx, x: number, y: number, s: number, r: RegionKey, se: Seaso
   }
 }
 
-/** The ground below the horizon: animated sea, or fields with farm tracks and the village road. */
+/** The ground below the horizon: animated sea, or fields with farm tracks and the ground of the village. */
 export function drawGround(fr: Frame): void {
   const { ctx, W, H, pad, r, mini, q, g, t, d, low, wf, F, L } = fr,
     hz = g.hz;
@@ -225,6 +226,8 @@ export function drawGround(fr: Frame): void {
     const rc = L(ROAD[r]![q === 0 ? 1 : 0]),
       Y0 = g.Y[0]! - 2,
       Y4 = g.Y[4]!;
+    // the village road first: the tracks cover its end
+    if (!mini) villageGround(fr, rc);
     ctx.fillStyle = rc;
     for (let k = 0; k <= 4; k++) {
       const u = k / 4,
@@ -258,7 +261,6 @@ export function drawGround(fr: Frame): void {
         }
     }
     if (mini) for (const e of edgeTrees(fr)) e.draw();
-    else villageRoad(fr, rc);
   }
 }
 
@@ -268,48 +270,109 @@ export interface Standing {
   draw: () => void;
 }
 
-/** The trees left and right of the plots; none of them grows on the village road. */
+/** The trees left and right of the plots, in every region at other places; none on the village road or in a house. */
 export function edgeTrees(fr: Frame): Standing[] {
   const { ctx, W, H, r, g, se, mini } = fr,
     hz = g.hz,
-    ry = g.Y[1]!,
-    rh = roadHalf(W),
+    seed = { nd: 0, ns: 0, ib: 200, al: 400 }[r],
+    plan = mini || r === 'ns' ? null : VILLAGE[r],
+    line = plan ? roadLine(g, H, plan.road) : [],
+    built = plan ? [plan.church, plan.extra, ...plan.houses].map((p) => spot(g, H, p)) : [],
     out: Standing[] = [];
-  for (let i = 0; i < 26; i++) {
-    const side = i % 2 ? 1 : -1;
-    let y = hz + (H - hz) * (0.04 + 0.94 * h1(i + 20));
-    if (!mini && side < 0 && Math.abs(y - ry) < rh * 2) y = ry + (y < ry ? -rh * 2 : rh * 2.6);
-    const edge = W / 2 + side * W * 0.47 * g.sc(y),
-      x = edge + side * (8 + h1(i + 40) * (W / 2 - W * 0.47 * g.sc(y) - 6));
+  for (let i = 0; i < 30; i++) {
+    const side = i % 2 ? 1 : -1,
+      y = hz + (H - hz) * (0.04 + 0.94 * h1(i + 20 + seed)),
+      edge = W / 2 + side * W * 0.47 * g.sc(y),
+      x = edge + side * (8 + h1(i + 40 + seed) * (W / 2 - W * 0.47 * g.sc(y) - 6)),
+      s = Math.max(5, W * 0.018 * g.sc(y));
     if (x < -10 || x > W + 10) continue;
-    out.push({ y, draw: () => tree(ctx, x, y, Math.max(5, W * 0.018 * g.sc(y)), r, se) });
+    if (line.some((p) => Math.abs(p.x - x) < s * 0.7 && Math.abs(p.y - y) < roadHalf(g, W, y) * 1.6)) continue;
+    if (built.some((p) => Math.abs(p.x - x) < s * 1.7 && y > p.y - s * 0.8 && y < p.y + s * 2.4)) continue;
+    // slim cypresses between the round trees of the south
+    const slim = r === 'ib' && h1(i + 60) > 0.55;
+    out.push({ y, draw: () => (slim ? cypress(ctx, x, y, s) : tree(ctx, x, y, s, r, se)) });
   }
   return out;
 }
 
-const roadHalf = (W: number): number => Math.max(2.5, W * 0.0055);
-
-/** The road from the village to the farm tracks: same surface, with verges and wheel ruts. */
-function villageRoad(fr: Frame, surface: string): void {
-  const { ctx, W, pad, g } = fr,
-    y = g.Y[1]!,
-    h = roadHalf(W),
-    end = (yy: number): number => g.X(-0.006, yy);
-  ctx.fillStyle = surface;
+function cypress(ctx: Ctx, x: number, y: number, s: number): void {
+  ctx.fillStyle = 'rgba(0,0,0,.15)';
   ctx.beginPath();
-  ctx.moveTo(-pad, y - h);
-  ctx.lineTo(end(y - h), y - h);
-  ctx.lineTo(end(y + h), y + h);
-  ctx.lineTo(-pad, y + h);
+  ctx.ellipse(x + s * 0.4, y, s * 0.8, s * 0.22, 0, 0, 7);
   ctx.fill();
-  const line = (dy: number, color: string, width: number): void => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+  ctx.fillStyle = '#5b4632';
+  ctx.fillRect(x - s * 0.1, y - s * 0.4, s * 0.2, s * 0.4);
+  ctx.fillStyle = '#4c6138';
+  ctx.beginPath();
+  ctx.moveTo(x, y - s * 3.3);
+  ctx.quadraticCurveTo(x + s * 0.75, y - s * 1.1, x + s * 0.3, y - s * 0.25);
+  ctx.lineTo(x - s * 0.3, y - s * 0.25);
+  ctx.quadraticCurveTo(x - s * 0.75, y - s * 1.1, x, y - s * 3.3);
+  ctx.fill();
+}
+
+/** What lies flat on the ground beside the plots: the hill or the pond, and the road with verges and ruts. */
+function villageGround(fr: Frame, surface: string): void {
+  const { ctx, W, H, g, r, q, L, F } = fr;
+  if (r === 'ns') return;
+  const plan = VILLAGE[r],
+    e = spot(g, H, plan.extra),
+    u = W * 0.021 * g.sc(e.y);
+  if (r === 'ib') {
+    // the hill with its terraces
+    for (const [k, w, h] of [
+      [0.84, 4.6, 7.2],
+      [0.92, 3.6, 5.2],
+      [1, 2.6, 3.3],
+    ] as const) {
+      ctx.fillStyle = L(shade(F[0]!, k));
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, u * w, u * h, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(60,40,20,.22)';
+      ctx.lineWidth = Math.max(1, W * 0.001);
+      ctx.stroke();
+    }
+  } else if (r === 'al') {
+    ctx.fillStyle = L(q === 0 ? '#c3dbe6' : '#6fb0cf');
+    ctx.strokeStyle = 'rgba(42,32,22,.45)';
+    ctx.lineWidth = Math.max(1, W * 0.0012);
     ctx.beginPath();
-    ctx.moveTo(-pad, y + dy);
-    ctx.lineTo(g.X(-0.012, y + dy), y + dy);
+    ctx.ellipse(e.x, e.y, u * 1.7, u * 0.62, 0, 0, 7);
+    ctx.fill();
     ctx.stroke();
-  };
-  for (const dy of [-h, h]) line(dy, 'rgba(60,40,20,.38)', Math.max(1, W * 0.0011));
-  for (const dy of [-h * 0.35, h * 0.4]) line(dy, 'rgba(60,40,20,.16)', Math.max(1, W * 0.001));
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath();
+    ctx.moveTo(e.x - u * 0.9, e.y - u * 0.1);
+    ctx.lineTo(e.x - u * 0.1, e.y - u * 0.1);
+    ctx.moveTo(e.x + u * 0.1, e.y + u * 0.18);
+    ctx.lineTo(e.x + u * 0.8, e.y + u * 0.18);
+    ctx.stroke();
+  }
+  const line = roadLine(g, H, plan.road),
+    stroke = (color: string, width: (y: number) => number, from: number): void => {
+      ctx.strokeStyle = color;
+      for (let i = from; i < line.length; i++) {
+        const a = line[i - 1]!,
+          b = line[i]!;
+        ctx.lineWidth = width(b.y);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    };
+  ctx.save();
+  ctx.lineCap = 'round';
+  // opaque verge: overlapping pieces of a see-through line would show as dots
+  stroke(L(mix(F[0]!, '#3c2814', 0.5)), (y) => roadHalf(g, W, y) * 2 + Math.max(2, W * 0.0022), 1);
+  stroke(surface, (y) => roadHalf(g, W, y) * 2, 1);
+  ctx.lineCap = 'butt';
+  ctx.setLineDash([W * 0.008, W * 0.007]);
+  ctx.strokeStyle = 'rgba(60,40,20,.28)';
+  ctx.lineWidth = Math.max(1, W * 0.0011);
+  ctx.beginPath();
+  line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.stroke();
+  ctx.restore();
 }

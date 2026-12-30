@@ -395,7 +395,11 @@ Michael picked five directions; everything is web only, the engine is unchanged.
 - [x] **Sound** (`music.ts`): generative music by situation (calm, bright, tense) with 50 s of rest between pieces,
       ambience of the region and its weather on the map table; own volumes in the settings (`ui/settings.ts`)
 - [x] Newspaper with lead story, picture and portraits; the bank statement survives a reload
-- [ ] New visual style: drafts first, then decide
+- [ ] New visual style: four drafts were made (screen print, paper cut, isometric model, comic). Only the **paper cut**
+      stays an option; its complete draft of the sites screen is kept as a private artifact ("Wattmogul
+      Stilentwürfe"). The game keeps its current look until this is taken up again
+- [x] Every region has its own village (`scene/village.ts`): road village with windmill, white hill village, scattered
+      chalets on a winding road. The car follows the road and the farm track until it has left the picture
 
 Personal settings are in `localStorage` (`wattmogul-prefs`, see `prefs.ts`), the last report in `wattmogul-report`.
 

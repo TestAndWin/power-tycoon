@@ -8,16 +8,10 @@ import { h1, mix, shade } from './color.js';
 import type { Ctx, Frame, Plot } from './frame.js';
 import { substationAt } from './flow.js';
 import { edgeTrees } from './landscape.js';
+import { carAt, spot, VILLAGE, type Car } from './village.js';
 
 const INK = 'rgba(42,32,22,.85)';
-/** Village rows: height between horizon (0) and lower edge (1) and number of houses in the row. */
-const ROWS: [number, number][] = [
-  [0.07, 5],
-  [0.15, 4],
-  [0.24, 4],
-  [0.34, 3],
-];
-const SLOTS = ROWS.reduce((a, [, n]) => a + n, 0);
+const SLOTS = VILLAGE.nd.houses.length;
 
 /** Houses in the village of a region with `plants` plants of all companies. */
 export const houseCount = (plants: number): number => Math.min(SLOTS, 3 + plants);
@@ -104,6 +98,73 @@ function church(fr: Frame, x: number, y: number, s: number): void {
     });
   ctx.fillStyle = L('#3c4d57');
   ctx.fillRect(tx - s * 0.1, y - s * 1.9, s * 0.2, s * 0.35);
+}
+
+/** An old windmill, the northern village's second landmark. */
+function windmill(fr: Frame, x: number, y: number, s: number): void {
+  const { ctx, L, t, still } = fr,
+    top = y - s * 2;
+  ctx.lineWidth = Math.max(0.8, s * 0.06);
+  ctx.strokeStyle = INK;
+  outlined(ctx, L('#b9583c'), () => {
+    ctx.moveTo(x - s * 0.62, y);
+    ctx.lineTo(x - s * 0.36, top);
+    ctx.lineTo(x + s * 0.36, top);
+    ctx.lineTo(x + s * 0.62, y);
+  });
+  outlined(ctx, L('#4a3a30'), () => ctx.arc(x, top, s * 0.42, Math.PI, 0));
+  ctx.save();
+  ctx.translate(x, top - s * 0.05);
+  ctx.rotate(still ? 0.4 : t * 0.35);
+  for (let k = 0; k < 4; k++) {
+    ctx.rotate(Math.PI / 2);
+    outlined(ctx, L('#f4ead2'), () => ctx.rect(s * 0.06, -s * 1.45, s * 0.3, s * 1.15));
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -s * 1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The car from the side or, on its way towards us, from the front; `x`, `y` = where the wheels stand. */
+function drawCar(fr: Frame, { x, y, view }: Car, s: number, no: number): void {
+  const { ctx, L } = fr,
+    paint = L(['#c64a34', '#2f5bd3', '#e3b53a'][no % 3]!),
+    dark = L('#2e2a26'),
+    glass = L('#cfe0ea');
+  ctx.save();
+  ctx.translate(x, y + s * 0.2);
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * (view === 'front' ? 0.75 : 1.15), s * 0.2, 0, 0, 7);
+  ctx.fill();
+  ctx.lineWidth = Math.max(0.8, s * 0.09);
+  ctx.strokeStyle = INK;
+  if (view === 'front') {
+    ctx.fillStyle = dark;
+    for (const dx of [-0.58, 0.32]) ctx.fillRect(dx * s, -s * 0.3, s * 0.26, s * 0.34);
+    outlined(ctx, paint, () => ctx.roundRect(-s * 0.46, -s * 1.22, s * 0.92, s * 0.62, s * 0.18));
+    outlined(ctx, glass, () => ctx.rect(-s * 0.34, -s * 1.08, s * 0.68, s * 0.36));
+    outlined(ctx, paint, () => ctx.roundRect(-s * 0.62, -s * 0.74, s * 1.24, s * 0.56, s * 0.14));
+    ctx.fillStyle = '#fff3b0';
+    for (const dx of [-0.44, 0.44]) {
+      ctx.beginPath();
+      ctx.arc(dx * s, -s * 0.48, s * 0.11, 0, 7);
+      ctx.fill();
+    }
+  } else {
+    ctx.scale(view === 'left' ? -1 : 1, 1);
+    outlined(ctx, glass, () => {
+      ctx.moveTo(-s * 0.72, -s * 0.66);
+      ctx.lineTo(-s * 0.5, -s * 1.12);
+      ctx.lineTo(s * 0.22, -s * 1.12);
+      ctx.lineTo(s * 0.52, -s * 0.66);
+    });
+    outlined(ctx, paint, () => ctx.roundRect(-s, -s * 0.72, s * 2, s * 0.52, s * 0.16));
+    for (const dx of [-0.55, 0.55]) outlined(ctx, dark, () => ctx.arc(dx * s, -s * 0.18, s * 0.22, 0, 7));
+  }
+  ctx.restore();
 }
 
 function factory(fr: Frame, x: number, y: number, s: number): void {
@@ -198,7 +259,7 @@ function ship(fr: Frame, x: number, y: number, s: number, dir: number, k: number
 
 /** Everything around the plots; `plants` = finished plants of all companies in the region. */
 export function drawSettlement(fr: Frame, plants: number): void {
-  const { ctx, W, H, g, r, t, still, L } = fr,
+  const { ctx, W, H, g, r, t, still } = fr,
     at = (f: number) => g.hz + (H - g.hz) * f;
   ctx.save();
   ctx.lineJoin = 'round';
@@ -219,40 +280,21 @@ export function drawSettlement(fr: Frame, plants: number): void {
   // everything standing on the ground, drawn back to front: trees, houses, factory, the car on the road
   const all = edgeTrees(fr),
     add = (y: number, draw: () => void): void => void all.push({ y, draw }),
-    ry = g.Y[1]!,
-    rx = g.X(-0.012, ry);
-  if (plants >= 2 && !still) {
-    const f = (t % 19) / 8;
-    if (f < 1) {
-      const s = W * 0.0085,
-        x = f * rx;
-      add(ry, () => {
-        ctx.lineWidth = 0.8;
-        ctx.strokeStyle = INK;
-        outlined(ctx, L(['#c64a34', '#2f5bd3', '#e3b53a'][Math.floor(t / 19) % 3]!), () =>
-          ctx.roundRect(x - s, ry - s * 0.75, s * 2, s * 0.7, s * 0.2),
-        );
-        outlined(ctx, L('#cfe0ea'), () => ctx.roundRect(x - s * 0.55, ry - s * 1.2, s * 1.1, s * 0.5, s * 0.2));
-      });
-    }
-  }
-  // houses fill the slots in a fixed mixed order
-  const n = houseCount(plants);
-  let slot = 0;
-  ROWS.forEach(([f, cnt], row) => {
-    const y = at(f),
-      edge = g.X(-0.03, y),
-      s = W * 0.021 * g.sc(y);
-    for (let k = 0; k < cnt; k++, slot++) {
-      const order = (slot * 7 + 3) % SLOTS;
-      const x = (edge * (k + 0.55 + (h1(slot) - 0.5) * 0.3)) / cnt;
-      if (row === 1 && k === 1) add(y, () => church(fr, x, y, s * 1.05));
-      else if (order < n) {
-        const no = slot;
-        add(y, () => house(fr, x, y, s, no));
-      }
-    }
+    plan = VILLAGE[r],
+    size = (y: number): number => W * 0.021 * g.sc(y);
+  const car = plants >= 2 && !still ? carAt(g, W, H, plan.road, t) : null;
+  if (car) add(car.y, () => drawCar(fr, car, W * 0.0125 * g.sc(car.y), car.no));
+  // houses fill their sites in a fixed order
+  plan.houses.slice(0, houseCount(plants)).forEach((p, k) => {
+    const { x, y } = spot(g, H, p);
+    add(y, () => house(fr, x, y, size(y), k));
   });
+  const c = spot(g, H, plan.church);
+  add(c.y, () => church(fr, c.x, c.y, size(c.y) * 1.05));
+  if (r === 'nd') {
+    const m = spot(g, H, plan.extra);
+    add(m.y, () => windmill(fr, m.x, m.y, size(m.y) * 1.1));
+  }
   if (plants >= FACTORY_FROM) {
     const y = at(0.13),
       s = W * 0.03 * g.sc(y);
