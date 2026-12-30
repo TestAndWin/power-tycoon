@@ -395,6 +395,9 @@ Michael picked five directions; everything is web only, the engine is unchanged.
 - [x] **Sound** (`music.ts`): generative music by situation (calm, bright, tense) with 50 s of rest between pieces,
       ambience of the region and its weather on the map table; own volumes in the settings (`ui/settings.ts`)
 - [x] Newspaper with lead story, picture and portraits; the bank statement survives a reload
+- [x] The film also shows what the player built (`workScenes`): construction site, the plant rises, its cable reaches
+      the substation. `ui/works.ts` notes the work of the running quarter, the engine does not keep it. The same notes
+      let the megawatt marks on the front page count plants connected during the turn
 - [ ] New visual style: four drafts were made (screen print, paper cut, isometric model, comic). Only the **paper cut**
       stays an option; its complete draft of the sites screen is kept as a private artifact ("Wattmogul
       Stilentwürfe"). The game keeps its current look until this is taken up again

@@ -104,7 +104,7 @@ export function setCap(el: HTMLElement, k: string | null, t: string | null, sub?
 }
 
 /** Dust and a white flash around a plot (the construction is finished). */
-function drawDust(fr: Frame, p: Plot, f: number): void {
+export function drawDust(fr: Frame, p: Plot, f: number): void {
   const { ctx } = fr,
     u = p.qd.bw,
     x = p.qd.cx,

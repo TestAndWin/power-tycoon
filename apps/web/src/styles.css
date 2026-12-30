@@ -5583,6 +5583,10 @@ body.phone .ticks {
 .film .cine-cap p {
   color: var(--ink);
 }
+.film .cine-cap.right {
+  right: 22px;
+  left: auto;
+}
 .film .cine-cap.k-hit,
 .film .cine-cap.k-fault {
   border-left: 8px solid var(--bad);
@@ -5975,7 +5979,8 @@ body.phone .ticks {
     width: 100%;
     aspect-ratio: 3 / 4;
   }
-  .film .cine-cap {
+  .film .cine-cap,
+  .film .cine-cap.right {
     left: 12px;
     right: 12px;
     bottom: 12px;

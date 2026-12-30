@@ -53,11 +53,22 @@ const rankAt = (v: PlayerView, back: number): number => {
   const mine = worthAt(v, v.playerId, back) ?? 0;
   return 1 + v.players.filter((p) => p.id !== v.playerId && (worthAt(v, p.id, back) ?? -Infinity) > mine).length;
 };
-const ownMw = (v: PlayerView): number =>
-  v.sites.filter((x) => x.owner === v.playerId && operating(x)).reduce((a, x) => a + feedMw(x), 0);
+const ownMw = (v: PlayerView, except: string[] = []): number =>
+  v.sites
+    .filter((x) => x.owner === v.playerId && operating(x) && !except.includes(x.id))
+    .reduce((a, x) => a + feedMw(x), 0);
 
-/** Milestones of this quarter, the most important first (at most two). */
-export function quarterMoments(before: PlayerView, after: PlayerView, rep: QuarterReport, r: RegionKey): Moment[] {
+/**
+ * Milestones of this quarter, the most important first (at most two). `before` is the view when the quarter was
+ * ended, so it already has the plants `connected` during the turn: they count as new.
+ */
+export function quarterMoments(
+  before: PlayerView,
+  after: PlayerView,
+  rep: QuarterReport,
+  r: RegionKey,
+  connected: string[] = [],
+): Moment[] {
   const me = after.playerId,
     name = after.me.name,
     out: Moment[] = [];
@@ -77,7 +88,7 @@ export function quarterMoments(before: PlayerView, after: PlayerView, rep: Quart
             r,
           },
     );
-  const m0 = ownMw(before),
+  const m0 = ownMw(before, connected),
     m1 = ownMw(after),
     mark = MW_MARKS.filter((m) => m0 < m && m1 >= m).pop();
   if (mark)

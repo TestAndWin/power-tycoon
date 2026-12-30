@@ -30,6 +30,22 @@ describe('quarterMoments', () => {
   });
 });
 
+describe('capacity marks', () => {
+  it('count the plants connected during the turn as new', () => {
+    const v = view([50, 50], [40, 40]);
+    v.sites = Array.from({ length: 6 }, (_, i) => ({
+      id: 'nd' + i,
+      owner: 0,
+      type: 'wind',
+      size: 'std',
+      built: true,
+      grid: true,
+    })) as unknown as PlayerView['sites'];
+    expect(quarterMoments(v, v, rep, 'nd')).toEqual([]);
+    expect(quarterMoments(v, v, rep, 'nd', ['nd0', 'nd1'])[0]?.headline).toContain('100-Megawatt-Marke');
+  });
+});
+
 describe('rivalMoods', () => {
   it('compares the worth at the ends of the quarters', () => {
     expect(rivalMoods(view([50, 60], [40, 70]), rep)).toEqual({ 1: 'grin' });

@@ -12,7 +12,7 @@ import { decorAt, parsePrefs } from '../src/prefs.js';
 import { houseCount } from '../src/scene/settlement.js';
 import { SITUATION_TEXT } from '../src/texts.js';
 import { feud, situation } from '../src/ui/feud.js';
-import { filmScenes } from '../src/ui/film.js';
+import { filmScenes, workScenes, workState } from '../src/ui/film.js';
 import { layout } from '../src/ui/news.js';
 import { S } from '../src/state.js';
 
@@ -44,6 +44,42 @@ describe('film of the quarter', () => {
     const s = filmScenes(base(), rep(trick(2, 0, true)), [{ playerId: 2, events: ids.map((i) => lease(2, i)) }]);
     expect(s[0]).toMatchObject({ kind: 'hit', pid: 2 });
     expect(s[1]).toMatchObject({ kind: 'rivals', r: 'ib', pops: ids });
+  });
+});
+
+describe('own building work in the film', () => {
+  const v = base(),
+    plant = (id: string, over: object = {}) => {
+      const x = v.sites.find((s) => s.id === id)!;
+      Object.assign(x, { owner: v.playerId, type: 'wind', built: true, grid: true, size: 'std', mw: 18, ...over });
+      return x;
+    };
+  it('has one scene per region, the busiest first, and follows a single plant', () => {
+    plant('nd0');
+    plant('ib1', { type: 'solar' });
+    plant('ib2', { grid: false });
+    const s = workScenes(v, { nd0: ['built', 'grid'], ib1: ['grid'], ib2: ['built'] });
+    expect(s.map((x) => [x.r, x.pops, x.focus])).toEqual([
+      ['ib', ['ib1', 'ib2'], undefined],
+      ['nd', ['nd0'], 'nd0'],
+    ]);
+    expect(s[0]!.sub).toContain('wartet auf den Netzanschluss');
+    expect(s[1]!.title).toBe('Neu am Netz: Windpark');
+  });
+  it('leaves out plots that were sold again, and a quarter without work has no scene', () => {
+    plant('nd0', { owner: -1 });
+    expect(workScenes(v, { nd0: ['built'] })).toEqual([]);
+    expect(workScenes(v, {})).toEqual([]);
+  });
+  it('shows the construction site, then the plant, then the plant on the grid', () => {
+    const x = plant('nd3'),
+      at = (t: number) => workState(x, ['built', 'grid'], t);
+    expect([at(-0.1), at(0.1), at(3)].map((y) => [y.built, y.grid])).toEqual([
+      [false, false],
+      [true, false],
+      [true, true],
+    ]);
+    expect(workState(x, ['grid'], -0.1)).toMatchObject({ built: true, grid: false });
   });
 });
 

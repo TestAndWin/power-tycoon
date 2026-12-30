@@ -50,12 +50,13 @@ import {
   showStart,
 } from './ui/index.js';
 import { playBuild, playConnect, playFinale, showFrontPage, type Moment } from './ui/cine.js';
-import { filmScenes, playFilm } from './ui/film.js';
+import { filmScenes, MAX_SCENES, playFilm, workScenes } from './ui/film.js';
 import { biggestRegion, overtakers, quarterMoments, rivalMoods } from './ui/moments.js';
 import { playMove } from './ui/move.js';
 import { recordRivalMoves } from './ui/rivals.js';
 import { showSettings } from './ui/settings.js';
 import { syncNear } from './ui/sites.js';
+import { loadWorks, recordWorks } from './ui/works.js';
 import { initTips } from './ui/tip.js';
 
 /** Game length in years of a running game (for the "new game" dialog). */
@@ -244,6 +245,7 @@ async function run(action: Action): Promise<boolean> {
     UI.confirm = null;
     S.busy = false;
     render();
+    recordWorks(S.game.gameId, res.view, res.events);
     react(res.events);
     if (res.challenge) await resolveChallenge(res.challenge);
     return true;
@@ -269,7 +271,8 @@ async function endQuarter(): Promise<void> {
   SND.stamp();
   renderTop();
   try {
-    const before = S.view!;
+    const before = S.view!,
+      works = loadWorks(S.game.gameId, before);
     const res = await api.endQuarter(S.game);
     S.view = res.view;
     UI.folder = null;
@@ -280,12 +283,14 @@ async function endQuarter(): Promise<void> {
     recordRivalMoves(res.report, res.rivalActions);
     S.mood = rivalMoods(res.view, res.report);
     const r = biggestRegion(res.view, UI.region);
-    moments = quarterMoments(before, res.view, res.report, r);
+    const connected = Object.keys(works).filter((id) => works[id]!.includes('grid'));
+    moments = quarterMoments(before, res.view, res.report, r, connected);
     UI.confirm = null;
     UI.near = false;
     S.busy = false;
     render();
-    await playFilm(filmScenes(res.view, res.report, res.rivalActions), before, res.report);
+    const scenes = [...workScenes(before, works), ...filmScenes(res.view, res.report, res.rivalActions)];
+    await playFilm(scenes.slice(0, MAX_SCENES), before, res.report);
     showReport(res.report, res.rivalActions);
   } catch (e) {
     S.busy = false;

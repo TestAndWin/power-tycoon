@@ -67,6 +67,8 @@ export interface SceneFx {
   zoom?: (s: number) => number;
   /** Changes a site for this frame (e.g. not yet connected, not yet built). */
   site?: (x: SiteView, s: number) => SiteView | null;
+  /** Height of the object on a plot, 0..1 (it grows out of the ground); 1 = as usual. */
+  grow?: (id: string, s: number) => number;
   /** Drawn after the objects, in scene coordinates (zoomed with the camera). */
   over?: (fr: Frame, plots: Plot[], s: number) => void;
 }
@@ -294,7 +296,7 @@ function drawScene(sc: Scene, t: number): void {
     }
   }
   if (isTable(sc)) applyCamera(sc, plots);
-  drawWorld(sc, fr, plots, !show && gridCongested(fr.r, plots));
+  drawWorld(sc, fr, plots, !show && gridCongested(fr.r, plots), fx?.grow && ((id) => fx.grow!(id, s)));
   if (fx?.weather) drawWeather(fr, fx.weather, s);
   if (fx?.over) fx.over(fr, plots, s);
   drawAviationLights(fr);
@@ -302,7 +304,13 @@ function drawScene(sc: Scene, t: number): void {
   drawVignette(fr);
 }
 
-function drawWorld(sc: Scene, fr: Frame, plots: Plot[], congested: boolean): void {
+function drawWorld(
+  sc: Scene,
+  fr: Frame,
+  plots: Plot[],
+  congested: boolean,
+  grow: (id: string) => number = () => 1,
+): void {
   const clouds = drawSky(fr);
   drawFarScenery(fr);
   drawGround(fr);
@@ -321,7 +329,17 @@ function drawWorld(sc: Scene, fr: Frame, plots: Plot[], congested: boolean): voi
   // objects back to front
   for (const plot of plots) {
     if (!fr.mini && plot.x.owner < 0) drawPasture(fr, plot);
-    drawObject(fr, plot);
+    const h = grow(plot.x.id);
+    if (h === 1) drawObject(fr, plot);
+    else if (h > 0) {
+      const y = plot.qd.y1 - (plot.qd.y1 - plot.qd.y0) * 0.22;
+      fr.ctx.save();
+      fr.ctx.translate(0, y);
+      fr.ctx.scale(1, h);
+      fr.ctx.translate(0, -y);
+      drawObject(fr, plot);
+      fr.ctx.restore();
+    }
   }
   for (const plot of plots) drawOwnerFlag(fr, plot);
   if (!fr.mini) {

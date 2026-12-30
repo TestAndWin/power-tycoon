@@ -1,6 +1,6 @@
 /**
- * The film of the quarter: up to three short scenes of what really happened (weather, blows against the
- * player, permits, a rivals' land grab) before the report. A quiet quarter has no film. A click goes on to the
+ * The film of the quarter: up to four short scenes of what really happened (what the player built, weather, blows
+ * against the player, permits, a rivals' land grab) before the report. A quiet quarter has no film. A click goes on to the
  * next scene, Escape or the button skips the rest, and it can be switched off for good.
  */
 import type {
@@ -17,6 +17,8 @@ import { esc, mwh, qStr } from '../format.js';
 import { ambience } from '../music.js';
 import { toast } from '../modal.js';
 import { PREFS, savePrefs } from '../prefs.js';
+import { along, cablePath, drawCable, drawPulse } from '../scene/flow.js';
+import type { Frame, Plot } from '../scene/frame.js';
 import { registerScenes, setSceneFx } from '../scene/index.js';
 import type { Weather } from '../scene/weather.js';
 import { SND } from '../sound.js';
@@ -32,11 +34,13 @@ import {
   siteName,
   worldText,
 } from '../texts.js';
+import { drawDust } from './cine.js';
 import { portrait } from './companies.js';
 import { biggestRegion } from './moments.js';
+import type { Work, Works } from './works.js';
 
 export interface FilmScene {
-  kind: 'world' | 'hit' | 'permit' | 'fault' | 'rivals';
+  kind: 'own' | 'world' | 'hit' | 'permit' | 'fault' | 'rivals';
   r: RegionKey;
   /** Plain text; the player's film escapes it. */
   kicker: string;
@@ -51,6 +55,10 @@ export interface FilmScene {
   stamp?: 'ok' | 'no';
   /** Plots that changed, in the order in which they appear. */
   pops?: string[];
+  /** The player's own building work on these plots; they are shown as they were when the quarter was ended. */
+  works?: Works;
+  /** The text card stands on the right instead of the left. */
+  side?: 'right';
 }
 
 /** Headline of a trick from the victim's side. */
@@ -60,7 +68,13 @@ const HIT_TITLE: Record<TrickType, string> = {
   hack: 'Hackerangriff',
 };
 
-const MAX_SCENES = 3;
+/** Scenes of the whole film; at most three of them tell what happened to the player. */
+export const MAX_SCENES = 4;
+const MAX_EVENTS = 3;
+/** Own building work: one scene per region, in at most two regions. */
+const MAX_OWN = 2;
+/** Plants listed in the text of such a scene. */
+const MAX_LINES = 4;
 /** So many moves of the rivals in one region are worth a scene. */
 const LAND_GRAB = 5;
 
@@ -196,10 +210,93 @@ export function filmScenes(after: PlayerView, rep: QuarterReport, rivals: RivalA
       pops: [...pops],
     });
   }
-  return out.slice(0, MAX_SCENES);
+  return out.slice(0, MAX_EVENTS);
 }
 
-const SECONDS: Record<FilmScene['kind'], number> = { world: 4, hit: 4.4, permit: 3.2, fault: 3.2, rivals: 4.2 };
+const WORK_STATE = (w: Work[], x: SiteView): string =>
+  w.includes('repower') ? 'erneuert' : x.grid ? 'am Netz' : 'wartet auf den Netzanschluss';
+const WORK_TITLE = (w: Work[], x: SiteView): string =>
+  w.includes('repower') ? 'Repowering' : x.grid ? 'Neu am Netz' : 'Fertig gebaut';
+
+/** What the player built in the quarter, one scene per region; `v` = the view when the quarter was ended. */
+export function workScenes(v: PlayerView, works: Works): FilmScene[] {
+  const by = new Map<RegionKey, SiteView[]>();
+  for (const x of v.sites)
+    if (works[x.id] && x.owner === v.playerId && x.built && x.type) by.set(x.r, [...(by.get(x.r) ?? []), x]);
+  return [...by]
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, MAX_OWN)
+    .map(([r, xs]) => {
+      const one = xs.length === 1 ? xs[0]! : null,
+        mw = xs.reduce((a, x) => a + x.mw, 0),
+        // the text card would cover the plots at the lower left
+        hidden = !one && xs.some((x) => x.i % 4 < 2 && x.i > 7);
+      return {
+        kind: 'own',
+        r,
+        kicker: 'Dein Quartal · ' + REGION_TEXT[r].name,
+        title: one
+          ? `${WORK_TITLE(works[one.id]!, one)}: ${PLANT_NAME[one.type!]}`
+          : `${xs.length} Anlagen, ${mw.toLocaleString('de-DE')} MW`,
+        sub: [
+          ...xs
+            .slice(0, MAX_LINES)
+            .map(
+              (x) =>
+                `${siteName(x)} · ${one ? '' : PLANT_NAME[x.type!] + ' · '}${x.mw} MW · ${WORK_STATE(works[x.id]!, x)}`,
+            ),
+          ...(xs.length > MAX_LINES ? [`und ${xs.length - MAX_LINES} weitere`] : []),
+        ].join('\n'),
+        ...(hidden && !xs.some((x) => x.i % 4 > 1 && x.i > 7) ? { side: 'right' as const } : {}),
+        pops: xs.map((x) => x.id),
+        works: Object.fromEntries(xs.map((x) => [x.id, works[x.id]!])),
+        ...(one ? { focus: one.id } : {}),
+      };
+    });
+}
+
+/** Own work: seconds after a plot's turn until the plant stands, and until its cable has reached the substation. */
+const RISE = 0.65;
+const CABLE = 1.45;
+
+/** An own plot `t` seconds after its turn has come: construction site, plant without grid, plant in operation. */
+export function workState(x: SiteView, w: Work[], t: number): SiteView {
+  const y = { ...x, offline: 0 };
+  if (w.includes('repower')) return t < 0 ? { ...y, size: 'std' } : y;
+  if (w.includes('built') && t < 0) return { ...y, built: false, grid: false };
+  return w.includes('grid') && t < CABLE ? { ...y, grid: false } : y;
+}
+
+/** The plant grows out of the ground and springs back a little. */
+const rise = (t: number): number => {
+  if (t < 0 || t >= RISE) return 1;
+  const k = t / RISE - 1;
+  return Math.max(0.02, 1 + 2.7 * k ** 3 + 1.7 * k ** 2);
+};
+
+/** Dust around the new plant, then the cable and the first power on its way to the substation. */
+function drawWork(fr: Frame, p: Plot, w: Work[], t: number): void {
+  if (t < 0) return;
+  if (!(w.length === 1 && w[0] === 'grid') && t < 1.1) drawDust(fr, p, t / 1.1);
+  if (!w.includes('grid')) return;
+  const P = cablePath(fr, p),
+    f = (t - RISE) / (CABLE - RISE);
+  if (f > 0) drawCable(fr, P, ease(f), Math.max(0.2, Math.min(1, 2 - f * 0.6)));
+  if (f > 0 && f < 1) drawPulse(fr, along(P, ease(f)), fr.W * 0.006, '255,236,140', 1);
+  for (let k = 0; k < 5; k++) {
+    const g = (t - CABLE) * 0.6 - k * 0.1;
+    if (g > 0 && g < 1) drawPulse(fr, along(P, g), fr.W * 0.0045, '255,214,90', 1 - g * 0.5);
+  }
+}
+
+const SECONDS: Record<FilmScene['kind'], number> = {
+  own: 4.8,
+  world: 4,
+  hit: 4.4,
+  permit: 3.2,
+  fault: 3.2,
+  rivals: 4.2,
+};
 /** When the plot with index `k` in `pops` changes (seconds into the scene). */
 const popAt = (k: number, n: number): number => 0.7 + k * Math.min(0.32, 2.2 / n);
 
@@ -251,9 +348,29 @@ export function playFilm(scenes: FilmScene[], before: PlayerView, rep: QuarterRe
         // a changed plot looks like before until its turn
         site: (x: SiteView, s: number) => {
           const n = pops.indexOf(x.id);
+          if (c.works) {
+            const mine = old.get(x.id) ?? x;
+            return n >= 0 ? workState(mine, c.works[x.id]!, s - popAt(n, pops.length)) : mine;
+          }
           return n >= 0 && s < popAt(n, pops.length) ? (old.get(x.id) ?? x) : x;
         },
+        ...(c.works
+          ? {
+              grow: (id: string, s: number) => {
+                const n = pops.indexOf(id);
+                // only connected: the plant stands already
+                return n >= 0 && c.works![id]!.join() !== 'grid' ? rise(s - popAt(n, pops.length)) : 1;
+              },
+            }
+          : {}),
         over: (fr, plots, s) => {
+          if (c.works) {
+            for (const p of plots) {
+              const n = pops.indexOf(p.x.id);
+              if (n >= 0) drawWork(fr, p, c.works[p.x.id]!, s - popAt(n, pops.length));
+            }
+            return;
+          }
           pops.forEach((id, n) => {
             const f = (s - popAt(n, pops.length)) / 0.7,
               p = plots.find((q) => q.x.id === id);
@@ -268,7 +385,7 @@ export function playFilm(scenes: FilmScene[], before: PlayerView, rep: QuarterRe
       });
       registerScenes();
       ambience(c.r, c.weather);
-      body.innerHTML = `<div class="cine-cap k-${c.kind}"><span class="label">${esc(c.kicker)}</span><h2 class="pop">${esc(c.title)}</h2><p>${esc(c.sub).replace(/\n/g, '<br>')}</p></div>
+      body.innerHTML = `<div class="cine-cap k-${c.kind}${c.side ? ' right' : ''}"><span class="label">${esc(c.kicker)}</span><h2 class="pop">${esc(c.title)}</h2><p>${esc(c.sub).replace(/\n/g, '<br>')}</p></div>
         ${c.stamp ? `<span class="film-stamp ${c.stamp}">${c.stamp === 'ok' ? 'Genehmigt' : 'Abgelehnt'}</span>` : ''}
         ${c.pid !== undefined ? `<div class="film-foe" style="--oc:var(--c${c.pid})">${portrait(c.pid, 132, 'grin')}<q>${esc(c.quote ?? '')}</q></div>` : ''}`;
       if (c.stamp) setTimeout(() => el.isConnected && i === k && SND.stamp(), 700);
@@ -322,7 +439,10 @@ export function playFilm(scenes: FilmScene[], before: PlayerView, rep: QuarterRe
       bars[i]!.style.width = Math.min(100, (s / D) * 100) + '%';
       meter.textContent = mwh(Math.round(rep.gen * Math.min(1, (past + s) / (total - 0.4))));
       while (c.pops && popped < c.pops.length && s >= popAt(popped, c.pops.length)) {
-        SND.place();
+        const w = c.works?.[c.pops[popped]!];
+        if (w) SND.clank();
+        else SND.place();
+        if (w?.includes('grid')) setTimeout(() => el.isConnected && scenes[i] === c && SND.zap(), CABLE * 1000);
         popped++;
       }
       if (s >= D) show(i + 1);
