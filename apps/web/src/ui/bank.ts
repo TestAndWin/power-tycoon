@@ -57,13 +57,23 @@ function statement(): string {
     rep = S.report;
   const row = (t: string, n: number, cls = '') =>
     `<tr class="${cls}"><td>${esc(t)}</td><td class="r ${n < 0 ? 'down' : ''}">${money(n)}</td></tr>`;
-  const since = rep ? P.cash - rep.endCash : 0;
-  const rows = rep
-    ? row(`Alter Kontostand`, rep.startCash, 'old') +
-      rep.lines.map((l) => row(reportLineText(l), l.amount)).join('') +
-      row(`Kontostand nach ${qStr(rep.year, rep.q)}`, rep.endCash, 'old') +
-      (since ? row('Aufträge und Kredite seither', since) : '')
-    : '<tr><td colspan="2" class="muted">Die Buchungen erscheinen nach dem nächsten Quartalsabschluss.</td></tr>';
+  if (!rep)
+    return `<section class="statement letter"><header><b>HAUSBANK</b><span>${qStr(v.year, v.q)}</span></header>
+      <p class="holder">An ${esc(P.name)}</p>
+      ${
+        v.turn
+          ? '<p>der Auszug des letzten Quartals liegt auf diesem Gerät nicht vor. Den nächsten bekommst du nach dem Quartalsabschluss.</p>'
+          : `<p>willkommen bei der Hausbank! Dein Konto ist eröffnet, dein Kreditrahmen beträgt ${money(v.me.creditLimit, true)}.</p><p>Den ersten Kontoauszug mit allen Buchungen bekommst du nach dem Quartalsabschluss.</p>`
+      }
+      <p>Bis ${pctOf(INTEREST_FREE_SHARE, 0)} des Rahmens gilt der Grundzins, darüber wird es teurer. Mit jeder Anlage am Netz wächst der Rahmen.</p>
+      <p class="sig">Mit besten Grüßen<b>Deine Hausbank</b></p>
+      <table><tfoot>${row('Kontostand', P.cash)}</tfoot></table></section>`;
+  const since = P.cash - rep.endCash;
+  const rows =
+    row(`Alter Kontostand`, rep.startCash, 'old') +
+    rep.lines.map((l) => row(reportLineText(l), l.amount)).join('') +
+    row(`Kontostand nach ${qStr(rep.year, rep.q)}`, rep.endCash, 'old') +
+    (since ? row('Aufträge und Kredite seither', since) : '');
   return `<section class="statement"><header><b>HAUSBANK</b><span>Kontoauszug ${qStr(v.year, v.q)}</span></header>
     <p class="holder">${esc(P.name)}</p>
     <table><tbody>${rows}</tbody><tfoot>${row('Kontostand', P.cash)}</tfoot></table></section>`;

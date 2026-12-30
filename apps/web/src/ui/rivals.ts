@@ -3,9 +3,18 @@ import { REGION_KEYS, type PlayerSummary, type QuarterReport, type RivalActionLo
 import { esc, money, mwh, qStr, tons, turnStr } from '../format.js';
 import { playerColor } from '../players.js';
 import { S } from '../state.js';
-import { detectivesText, newsTexts, REGION_TEXT, rivalActionText, RIVAL_TEXT } from '../texts.js';
+import {
+  detectivesText,
+  FEUD_TEXT,
+  newsTexts,
+  REGION_TEXT,
+  rivalActionText,
+  RIVAL_TEXT,
+  SITUATION_TEXT,
+} from '../texts.js';
 import { meP, V } from './common.js';
 import { crest, portrait, standing, trend } from './companies.js';
+import { feud, situation, SITUATION_MOOD } from './feud.js';
 
 export const byRank = (a: PlayerSummary, b: PlayerSummary) => Number(a.out) - Number(b.out) || b.worth - a.worth;
 
@@ -86,10 +95,17 @@ function board(p: PlayerSummary): string {
     mine = v.sites.filter((s) => s.owner === p.id),
     regions = REGION_KEYS.map((r) => ({ r, n: mine.filter((s) => s.r === r).length }));
   const maxN = Math.max(1, ...regions.map((x) => x.n));
-  const m = moves(p.id);
+  const m = moves(p.id),
+    f = feud(v, p.id),
+    sit = situation(p, st.key, f, trend(p)),
+    lines = SITUATION_TEXT[p.id]?.[sit] ?? [''],
+    duels = f.duelsWon + f.duelsLost;
   return `<article class="board${p.out ? ' out' : ''}" id="rival-${p.id}" style="--oc:${playerColor(p.id)}">
-    <header class="bhead">${portrait(p.id, 76)}<div class="bname">${crest(p.id, 26)}<span><b>${esc(p.name)}</b><span class="muted">${R ? esc(R.ceo) + ' · ' + esc(R.role) : ''}</span><span class="chip ${st.k} threat">${st.t}</span></span></div></header>
-    ${R ? `<blockquote class="motto">„${esc(R.motto)}“</blockquote><p class="style">${esc(R.style)}</p>` : ''}
+    <header class="bhead m-${SITUATION_MOOD[sit]}"><canvas data-hq="${p.hq}" data-pid="${p.id}" data-name="${esc(p.name)}" aria-hidden="true"></canvas>${portrait(p.id, 128, SITUATION_MOOD[sit])}<span class="speech">„${lines[v.turn % lines.length]}“</span></header>
+    <div class="bname">${crest(p.id, 30)}<span><b>${esc(p.name)}</b><span class="muted">${R ? esc(R.ceo) + ' · ' + esc(R.role) : ''}</span></span><span class="chip ${st.k} threat">${st.t}</span></div>
+    ${R ? `<p class="style">${esc(R.style)}</p>` : ''}
+    <div class="feud f${f.level}"><span class="label">Verhältnis zu dir</span><b>${!f.level && (f.theirs || f.mine) ? 'Abgekühlt' : FEUD_TEXT[f.level]}</b><span class="heat" aria-hidden="true">${[1, 2, 3].map((k) => `<i${f.level >= k ? ' class="on"' : ''}></i>`).join('')}</span>
+      <p>${f.theirs || f.mine || duels ? `Tricks gegen dich <b>${f.theirs}</b> · von dir <b>${f.mine}</b> · Kabelduelle <b>${f.duelsWon}:${f.duelsLost}</b>` : 'Bisher keine Tricks und keine Kabelduelle.'}</p></div>
     <div class="btoks">
       <span class="btok"><span class="label">Vermögen</span><b>${p.out ? '–' : money(p.worth, true)}</b>${trendTag(p)}</span>
       <span class="btok"><span class="label">Leistung</span><b>${p.mw.toLocaleString('de-DE')} MW</b></span>

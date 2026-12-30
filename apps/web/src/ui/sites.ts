@@ -24,7 +24,7 @@ import {
 } from '@power-tycoon/engine';
 import { esc, gwh, money, mwh, pct, QN, quarters } from '../format.js';
 import { playerColor } from '../players.js';
-import { geo, quad, redrawStill } from '../scene/index.js';
+import { focusCamera, geo, quad, redrawStill } from '../scene/index.js';
 import { UI } from '../state.js';
 import {
   DUEL_HINT,
@@ -118,7 +118,8 @@ export function vSites(): string {
         <button class="btn small reserve" data-act="reserve" data-v="${r}" title="Hält ${v.constants.reserveMw} MW Netzkapazität ${v.constants.reserveQuarters} Quartale für dich frei" ${disabledUnless({ type: 'reserveGrid', region: r })}>${v.constants.reserveMw} MW reservieren <small>${money(v.constants.reserveCost, true)}</small></button>
         ${expansion(r)}
       </div>
-      <div class="scene"><canvas data-scene="${r}" aria-hidden="true"></canvas><div class="hits">${hits(r)}</div>
+      <div class="scene${UI.near && UI.sel ? ' near' : ''}"><canvas data-scene="${r}" aria-hidden="true"></canvas><div class="hits">${hits(r)}</div>
+        <div class="nearhud" id="near">${nearHud()}</div>
         <div class="rplate"><b>${REGION_TEXT[r].name}</b><span>${R.types.map((t) => PLANT_NAME[t]).join(' · ')}</span></div>
       </div>
     </section>
@@ -150,9 +151,41 @@ export function selectSite(id: string): boolean {
   if (!panel) return false;
   document.querySelectorAll<HTMLElement>('.hits .hit').forEach((h) => h.classList.toggle('sel', h.dataset.v === id));
   panel.innerHTML = detail();
+  syncNear();
   redrawStill();
   return true;
 }
+/** The close-up follows the selection; without one (or away from the map table) the camera is back on the region. */
+export function syncNear(jump = false): void {
+  if (!UI.sel) UI.near = false;
+  focusCamera(UI.near ? UI.sel : null, jump);
+  const el = document.getElementById('near');
+  if (!el) return;
+  el.innerHTML = nearHud();
+  el.closest('.scene')!.classList.toggle('near', UI.near);
+}
+/** Plots with a project in the region, for stepping through them in the close-up. */
+function nearNeighbour(step: 1 | -1): string | null {
+  const list = V().sites.filter((x) => x.r === UI.region && x.owner >= 0),
+    all = list.some((x) => x.id === UI.sel) ? list : V().sites.filter((x) => x.r === UI.region),
+    i = all.findIndex((x) => x.id === UI.sel);
+  return all.length > 1 ? all[(i + step + all.length) % all.length]!.id : null;
+}
+/** Button to the close-up, or in it the plate of the plot with the way on and back. */
+function nearHud(): string {
+  const v = V(),
+    x = v.sites.find((s) => s.id === UI.sel);
+  if (!x) return '';
+  if (!UI.near) return `<button class="btn small" data-act="near">Nahansicht ${siteName(x)}</button>`;
+  const go = (step: 1 | -1, t: string, label: string) => {
+    const id = nearNeighbour(step);
+    return id ? `<button class="btn small" data-act="sel" data-v="${id}" aria-label="${label}">${t}</button>` : '';
+  };
+  const own = x.owner >= 0,
+    gen = x.own?.genEstimate;
+  return `${go(-1, '‹', 'Vorige Fläche')}<div class="nearplate"${own ? ` style="--oc:${playerColor(x.owner)}"` : ''}><b>${siteName(x)}${x.type && own ? ' · ' + PLANT_NAME[x.type] : ''}</b><span>${own ? esc(v.players[x.owner]!.name) : 'Freie Fläche'} · ${siteStatus(x).t}${gen && operating(x) ? ` · ≈ ${mwh(gen)} je Quartal` : ''}</span></div>${go(1, '›', 'Nächste Fläche')}<button class="btn small" data-act="near">Ganze Region</button>`;
+}
+
 /** Always-visible clipboard mark on free plots the player has already surveyed. */
 const SURVEY_MARK =
   '<i class="svy" title="Ertragsgutachten liegt vor"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="8" height="9" rx="1"/><path d="M4.5 1.2h3v1.6h-3zM4 6.2l1.4 1.4L8 5"/></svg></i>';
@@ -174,7 +207,7 @@ function hits(r: RegionKey): string {
       const o = own ? v.players[x.owner]! : null,
         svy = !own && x.surveyed,
         val = !own ? (svy ? siteQuality(x) + ' · ' : '') + money(x.lease, true) : o!.human ? s.t : esc(shortName(o!));
-      return `<button class="hit ${UI.sel === x.id ? 'sel' : ''}" style="left:${l}%;top:${qd.y0 - HIT_PAD_Y}%;width:${w}%;height:${qd.y1 - qd.y0 + 2 * HIT_PAD_Y}%" data-act="sel" data-v="${x.id}" aria-label="${siteName(x)}: ${own ? (o!.human ? 'deine Fläche' : 'gehört ' + esc(o!.name)) + ', ' + s.t : 'frei, ' + s.t}${svy ? ', Ertragsgutachten liegt vor' : ''}">
+      return `<button class="hit ${UI.sel === x.id ? 'sel' : ''}${own && !o!.human ? ' foreign' : ''}" style="left:${l}%;top:${qd.y0 - HIT_PAD_Y}%;width:${w}%;height:${qd.y1 - qd.y0 + 2 * HIT_PAD_Y}%" data-act="sel" data-v="${x.id}" aria-label="${siteName(x)}: ${own ? (o!.human ? 'deine Fläche' : 'gehört ' + esc(o!.name)) + ', ' + s.t : 'frei, ' + s.t}${svy ? ', Ertragsgutachten liegt vor' : ''}">
       <span class="stag">${siteName(x)}${own && s.k === 'bad' ? '<i class="alert">!</i>' : ''}${svy ? SURVEY_MARK : ''}<span class="sval">${val}</span></span></button>`;
     })
     .join('');

@@ -280,7 +280,7 @@ Vite + TypeScript, no framework. Port the legacy files with minimal changes:
 | `ui.js` | `src/ui/*.ts` (one module per tab, dialogs, charts) + `src/main.ts` | render from `PlayerView` instead of `G`; action handlers call the API |
 | `scene.js` | `src/scene/*.ts` (sky, landscape, plots, objects, effects) | read from view; drawing functions get a `Frame` |
 | `mini.js` | `src/minigames/*.ts` (one module per minigame) | seeded from challenge, returns outcome; game logic (`LayoutField`, `RotorAssembly`, cable puzzle, `FrequencyControl`) separate from drawing and tested |
-| `sound.js` | `src/sound.ts` | unchanged |
+| `sound.js` | `src/sound.ts` | effects; music and ambience are new in `src/music.ts` |
 | texts inside `core.js` | `src/texts.ts` | German formatting of events, errors, reports |
 
 Cost previews and helper numbers the UI shows (build cost with learning curve, credit limit, grid
@@ -289,7 +289,7 @@ The web app never decides whether an action is allowed: its buttons come from `v
 (which actions apply, their price and whether they are blocked), and the server validates every request.
 
 `localStorage` stores only `{ gameId, token }` (key `wattmogul-game`). UI state (tab, selected region,
-sound on/off) may also be kept there. "Neues Spiel" creates a new game and replaces the stored id.
+sound on/off, volumes, office decoration, the last report) may also be kept there. "Neues Spiel" creates a new game and replaces the stored id.
 
 ## Rivals
 

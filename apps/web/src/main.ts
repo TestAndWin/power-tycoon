@@ -15,12 +15,15 @@ import type {
   RegionKey,
   TrickType,
 } from '@power-tycoon/engine';
-import { api, ApiError, loadStored, saveStored } from './api.js';
+import { api, ApiError, loadReport, loadStored, saveReport, saveStored } from './api.js';
 import { money, quarters } from './format.js';
 import { playChallenge } from './minigames/index.js';
 import { closeModal, modalLocked, openModal, toast } from './modal.js';
+import { initMusic, sync as syncAudio } from './music.js';
+import { DECOR, PREFS, savePrefs, type DecorKey } from './prefs.js';
+import { mountHqPictures } from './scene/hq.js';
 import { registerScenes, setHover } from './scene/index.js';
-import { drinkCoffee, toggleLamp, touchPlant } from './scene/office.js';
+import { drinkCoffee, toggleLamp, touchPet, touchPlant } from './scene/office.js';
 import { SND, toggleSound } from './sound.js';
 import { $, isPhone, RMO, S, UI } from './state.js';
 import {
@@ -47,8 +50,12 @@ import {
   showStart,
 } from './ui/index.js';
 import { playBuild, playConnect, playFinale, showFrontPage, type Moment } from './ui/cine.js';
+import { filmScenes, playFilm } from './ui/film.js';
 import { biggestRegion, overtakers, quarterMoments, rivalMoods } from './ui/moments.js';
+import { playMove } from './ui/move.js';
 import { recordRivalMoves } from './ui/rivals.js';
+import { showSettings } from './ui/settings.js';
+import { syncNear } from './ui/sites.js';
 
 /** Game length in years of a running game (for the "new game" dialog). */
 const yearsOf = (v: PlayerView | null): number | undefined => (v ? v.endYear - v.startYear : undefined);
@@ -167,8 +174,10 @@ function react(events: GameEvent[]): void {
         toast(`${execName(e.dept, e.grade)} verlässt den Vorstand.`);
         break;
       case 'hqUpgraded':
-        SND.ok();
-        toast(`Umzug geschafft: Willkommen ${HQ_TEXT[e.level].at}!`);
+        if (RMO) {
+          SND.ok();
+          toast(`Umzug geschafft: Willkommen ${HQ_TEXT[e.level].at}!`);
+        } else void playMove(e.level, v.me.name).then(showNewOffice);
         break;
       case 'decisionTaken':
         if (UI.folder === 'decision') UI.folder = null;
@@ -192,6 +201,15 @@ function react(events: GameEvent[]): void {
     if ((e.type === 'trickFailed' || e.type === 'trickSucceeded') && e.caught && e.actorId === v.playerId)
       S.call = { pid: e.targetId, kind: 'caught' };
   }
+}
+
+/** After the move: straight into the new office, with the tray for its decoration open. */
+function showNewOffice(): void {
+  UI.folder = null;
+  UI.trail = [];
+  UI.tab = 'overview';
+  UI.decorating = true;
+  render();
 }
 
 /** A rival CEO calls after the quarter: after a trick on the player, a won cable duel or overtaking. */
@@ -257,13 +275,16 @@ async function endQuarter(): Promise<void> {
     S.call = null;
     rivalCall(res.view, res.report);
     S.report = res.report;
+    saveReport(S.game.gameId, res.report);
     recordRivalMoves(res.report, res.rivalActions);
     S.mood = rivalMoods(res.view, res.report);
     const r = biggestRegion(res.view, UI.region);
     moments = quarterMoments(before, res.view, res.report, r);
     UI.confirm = null;
+    UI.near = false;
     S.busy = false;
     render();
+    await playFilm(filmScenes(res.view, res.report, res.rivalActions), before, res.report);
     showReport(res.report, res.rivalActions);
   } catch (e) {
     S.busy = false;
@@ -299,6 +320,10 @@ async function startGame(): Promise<void> {
     S.view = res.view;
     S.rivalMoves = {};
     S.report = null;
+    S.mood = {};
+    S.call = null;
+    UI.near = false;
+    UI.decorating = false;
     UI.tab = 'overview';
     UI.sel = null;
     closeModal();
@@ -344,6 +369,36 @@ const A: Record<string, (v: string, el: HTMLElement) => void> = {
   plant: () => {
     if (touchPlant()) SND.rustle();
   },
+  pet: () => {
+    if (touchPet()) SND.pet(PREFS.decor.pet);
+  },
+  decorate: () => {
+    UI.decorating = !UI.decorating;
+    render();
+  },
+  decor: (v) => {
+    const [k, o] = v.split('|') as [DecorKey, string];
+    if (!DECOR[k].some((d) => d.k === o)) return;
+    PREFS.decor[k] = o;
+    savePrefs();
+    SND.place();
+    render();
+  },
+  settings: () => {
+    if (UI.more) toggleMore();
+    showSettings();
+  },
+  soundOn: () => {
+    toggleSound();
+    syncAudio();
+    renderTop();
+    showSettings();
+  },
+  near: () => {
+    UI.near = !UI.near;
+    SND.whoosh();
+    syncNear();
+  },
   coffee: () => {
     if (drinkCoffee()) SND.sip();
   },
@@ -384,6 +439,7 @@ const A: Record<string, (v: string, el: HTMLElement) => void> = {
   },
   sound: () => {
     toggleSound();
+    syncAudio();
     renderTop();
   },
   goSite: (v) => {
@@ -504,6 +560,16 @@ document.addEventListener('change', (e) => {
     A[el.dataset.act!]?.(el.dataset.v ?? '', el);
   }
 });
+// settings: volumes while dragging, the film switch at once
+document.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement,
+    k = el.dataset?.pref;
+  if (!k) return;
+  if (k === 'film') PREFS.film = el.checked;
+  else if (k === 'music' || k === 'ambience' || k === 'effects') PREFS[k] = +el.value / 100;
+  savePrefs();
+  syncAudio();
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!$('#modal')!.hidden) {
@@ -511,7 +577,8 @@ document.addEventListener('keydown', (e) => {
     if ($('[data-act="closeReport"]')) A.closeReport!('', document.body);
     else if ($('[data-act="closeModal"]')) closeModal();
     else if ($('[data-act="rulesBack"]')) rulesBack();
-  } else if (UI.folder) A.closeFolder!('', document.body);
+  } else if (UI.near) A.near!('', document.body);
+  else if (UI.folder) A.closeFolder!('', document.body);
   else if (UI.more) toggleMore();
 });
 // a click on the dimmed office around the opened object closes it
@@ -534,6 +601,7 @@ window.addEventListener('resize', () => {
     } else {
       redrawCharts();
       registerScenes();
+      mountHqPictures();
     }
   }, 150);
 });
@@ -552,6 +620,7 @@ async function boot(): Promise<void> {
     const res = await api.load(stored);
     S.game = stored;
     S.view = res.view;
+    S.report = loadReport(stored.gameId);
     render();
     if (S.view.over) showEnd();
     else if (S.view.challenge) void resolveChallenge(S.view.challenge);
@@ -562,4 +631,5 @@ async function boot(): Promise<void> {
     if (e instanceof ApiError && e.status !== 401 && e.status !== 404) toast(e.message);
   }
 }
+initMusic();
 void boot();

@@ -376,6 +376,29 @@ keeps the edge through the lower rejection risk (11–20 % vs. 25 % for wind) an
       +1.7 ± 0.8 M€ in 5 years (200 games), no measurable difference in 10 years (+2 ± 8 M€, 260 games). Not waiting
       for any slow permit (sued or not) brought nothing more
 
+## Phase 10 – Next level: staging, characters, living regions (December 2026)
+
+Michael picked five directions; everything is web only, the engine is unchanged.
+
+- [x] **Film of the quarter** (`ui/film.ts`): up to three scenes of 3–4 s before the report, built from what really
+      happened – weather or market event, a trick against the player, permits, faults, a rivals' land grab (five or
+      more sites in one region). A quiet quarter has no film. The earlier 3.8 s time lapse was removed because Michael
+      did not like it; this one shows events instead of a running clock, can be skipped and switched off
+- [x] **Rivals as characters** (`ui/feud.ts`): faces with five moods, words for the situation, feud meter from the
+      public news (the rivals' own grudges in `smart.ts` last the same eight quarters), portrait in front of their
+      headquarters. The player only sees culprits they may know
+- [x] **Growing headquarters**: pictures of the four buildings (`scene/hq.ts`), a moving scene (`ui/move.ts`) and
+      decoration (wall, desk, plant, lamp, pet), purely cosmetic, more of it with a better headquarters
+- [x] **Living regions** (`scene/settlement.ts`, `scene/weather.ts`): village, overhead lines and factory or ship
+      traffic grow with the plants of all companies; pasture on free fields; protesters at disputed plants; close-up
+      of a plot; rivals' frames and labels step back
+- [x] **Sound** (`music.ts`): generative music by situation (calm, bright, tense) with 50 s of rest between pieces,
+      ambience of the region and its weather on the map table; own volumes in the settings (`ui/settings.ts`)
+- [x] Newspaper with lead story, picture and portraits; the bank statement survives a reload
+- [ ] New visual style: drafts first, then decide
+
+Personal settings are in `localStorage` (`wattmogul-prefs`, see `prefs.ts`), the last report in `wattmogul-report`.
+
 ## Step 2 – LLM rivals (separate planning later)
 
 - [ ] `LlmOpponent` implementing `OpponentStrategy`, Claude API with tool use (legal actions as tools)

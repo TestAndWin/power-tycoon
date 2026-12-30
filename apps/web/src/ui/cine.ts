@@ -25,7 +25,12 @@ let seq = 0;
  * Shows `html` in the cinematic layer until `seconds` have passed or the player skips. `tick` runs every
  * frame with the seconds since the start (captions, counters, sounds).
  */
-function shot(html: string, seconds: number, tick?: (s: number, el: HTMLElement) => void, cls = ''): Promise<void> {
+export function shot(
+  html: string,
+  seconds: number,
+  tick?: (s: number, el: HTMLElement) => void,
+  cls = '',
+): Promise<void> {
   const el = document.createElement('div');
   el.className = 'cine ' + cls;
   el.innerHTML = html + `<span class="cine-skip">${isPhone() ? 'Tippen' : 'Klicken'} zum Überspringen</span>`;
@@ -71,7 +76,7 @@ function fxCanvas(r: RegionKey, fx: SceneFx, cls = 'cine-cv'): { key: string; ht
 }
 
 /** Runs `fn` once when the shot passes `at` seconds. */
-function once(): (s: number, at: number, fn: () => void) => void {
+export function once(): (s: number, at: number, fn: () => void) => void {
   const fired = new Set<number>();
   return (s, at, fn) => {
     if (s >= at && !fired.has(at)) {
@@ -84,7 +89,7 @@ function once(): (s: number, at: number, fn: () => void) => void {
 function caption(kicker: string, title: string, sub = ''): string {
   return `<div class="cine-cap"><span class="label" data-k>${kicker}</span><h2 data-t>${title}</h2><p data-s>${sub}</p></div>`;
 }
-function setCap(el: HTMLElement, k: string | null, t: string | null, sub?: string): void {
+export function setCap(el: HTMLElement, k: string | null, t: string | null, sub?: string): void {
   if (k !== null) el.querySelector('[data-k]')!.textContent = k;
   if (t !== null) {
     const h = el.querySelector<HTMLElement>('[data-t]')!;

@@ -27,7 +27,9 @@ import { drawObject, drawOwnerFlag } from './objects.js';
 import { DEFAULT_PLAYER_COLORS, FIELDS, SEASONS } from './palette.js';
 import { drawFields, drawPlotFrames } from './plots.js';
 import { showcase } from './showcase.js';
+import { drawCrew, drawPasture, drawProtest, drawSettlement } from './settlement.js';
 import { drawSky } from './sky.js';
+import { drawWeather, WEATHER_WIND, type Weather } from './weather.js';
 
 export { geo, quad } from './geometry.js';
 
@@ -57,6 +59,9 @@ export interface SceneFx {
   /** Time of day at the start (0..1, sunrise at 0, sunset at 0.5); otherwise the running clock's. */
   dayAt?: number;
   anim?: number;
+  /** Season of the shot (the quarter it shows, not the running one). */
+  q?: number;
+  weather?: Weather;
   /** Camera: plot to look at and zoom factor over the seconds since the start. */
   focus?: string;
   zoom?: (s: number) => number;
@@ -71,6 +76,50 @@ export function setSceneFx(key: string, fx: SceneFx | null): void {
   if (fx) FX.set(key, fx);
   else FX.delete(key);
 }
+
+/* ---------- close-up of a plot on the map table ---------- */
+
+/** Zoom of the close-up and how long the camera takes. */
+const NEAR = 2.3;
+const CAM_MS = 900;
+interface Cam {
+  z: number;
+  /** Centre of the picture, relative to the scene. */
+  u: number;
+  v: number;
+}
+const WIDE: Cam = { z: 1, u: 0.5, v: 0.5 };
+let near: string | null = null;
+let camFrom = WIDE;
+let camNow = WIDE;
+let camT0 = -1e9;
+
+/** Moves the camera of the map table onto a plot, or with null back to the whole region. */
+export function focusCamera(id: string | null, jump = false): void {
+  if (id === near) return;
+  near = id;
+  camFrom = camNow;
+  camT0 = jump || RMO ? -1e9 : performance.now();
+  redrawStill();
+}
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+
+/** Applies the close-up to the context; true while the picture is zoomed. */
+function applyCamera(sc: Scene, plots: Plot[]): void {
+  const p = near ? plots.find((x) => x.x.id === near) : undefined;
+  const to: Cam = p
+    ? { z: NEAR, u: p.qd.cx / sc.W, v: clamp((p.qd.cy - p.qd.bw * 0.12) / sc.H, 0.5 / NEAR, 1 - 0.5 / NEAR) }
+    : WIDE;
+  const f = clamp((performance.now() - camT0) / CAM_MS, 0, 1),
+    k = f * f * (3 - 2 * f);
+  camNow = { z: lerp(camFrom.z, to.z, k), u: lerp(camFrom.u, to.u, k), v: lerp(camFrom.v, to.v, k) };
+  if (camNow.z <= 1.001) return;
+  sc.ctx.translate(sc.W / 2, sc.H / 2);
+  sc.ctx.scale(camNow.z, camNow.z);
+  sc.ctx.translate(-camNow.u * sc.W, -camNow.v * sc.H);
+}
+/** The landscape on the map table: the only one the close-up applies to. */
+const isTable = (sc: Scene): boolean => !sc.mini && !sc.backdrop && !sc.fx;
 
 const SC: Scene[] = [];
 const T0 = performance.now();
@@ -182,7 +231,7 @@ function frame(sc: Scene, t: number, q: number, tDay = t): Frame {
     ctx,
     W,
     H,
-    pad: sc.fx?.focus ? Math.max(W, H) * 0.3 : 0,
+    pad: sc.fx?.focus || (isTable(sc) && (near || camNow.z > 1.001)) ? Math.max(W, H) * 0.3 : 0,
     r,
     mini,
     still: RMO,
@@ -194,7 +243,7 @@ function frame(sc: Scene, t: number, q: number, tDay = t): Frame {
     e,
     d,
     low,
-    wf: SEASON.wind[q]!,
+    wf: SEASON.wind[q]! * (sc.fx?.weather ? WEATHER_WIND[sc.fx.weather] : 1),
     hzc: mix(se.sky[1], '#ff9a5c', low * 0.85),
     shx: p < 0.5 ? clamp((W / 2 - sunX) / (W / 2), -1, 1) * (1 - e * 0.5) : 0,
     F: (FIELDS[r] || [])[q] || se.fields,
@@ -225,7 +274,7 @@ function drawScene(sc: Scene, t: number): void {
   if (show) sites = show;
   if (fx?.site) sites = sites.map((x) => fx.site!(x, s)).filter((x): x is SiteView => !!x);
   // the made-up landscape of the start screen is in summer
-  const fr = frame(sc, tA, view && !show ? view.q : 2, tD);
+  const fr = frame(sc, tA, fx?.q ?? (view && !show ? view.q : 2), tD);
   const plots: Plot[] = sites.map((x) => ({ x, qd: quad(fr.g, x.i) }));
   const ctx = sc.ctx;
   ctx.save();
@@ -243,7 +292,9 @@ function drawScene(sc: Scene, t: number): void {
       ctx.translate(-cx, -cy);
     }
   }
+  if (isTable(sc)) applyCamera(sc, plots);
   drawWorld(sc, fr, plots, !show && gridCongested(fr.r, plots));
+  if (fx?.weather) drawWeather(fr, fx.weather, s);
   if (fx?.over) fx.over(fr, plots, s);
   drawAviationLights(fr);
   ctx.restore();
@@ -264,13 +315,35 @@ function drawWorld(sc: Scene, fr: Frame, plots: Plot[], congested: boolean): voi
     drawGridFlow(fr, plots, congested);
     drawSubstation(fr);
   }
+  // the surroundings follow the region's plants
+  if (!fr.mini) drawSettlement(fr, plots.filter((p) => p.x.built).length);
   // objects back to front
-  for (const plot of plots) drawObject(fr, plot);
+  for (const plot of plots) {
+    if (!fr.mini && plot.x.owner < 0) drawPasture(fr, plot);
+    drawObject(fr, plot);
+  }
   for (const plot of plots) drawOwnerFlag(fr, plot);
-  if (!fr.mini) drawLife(fr, plots);
+  if (!fr.mini) {
+    drawLife(fr, plots);
+    if (!sc.backdrop) for (const plot of plots) if (disputed(plot.x)) drawProtest(fr, plot);
+    if (isTable(sc) && camNow.z > 1.4) for (const plot of plots) if (plot.x.id === near) drawCrew(fr, plot);
+  }
   drawCloudShadows(fr, clouds);
   drawAtmosphere(fr);
   drawNightLights(fr);
+}
+
+/** Rejection risk of a running application from which on citizens stand in front of the plot. */
+const PROTEST_RISK = 0.3;
+/** Citizens protest: against a curtailed plant, a contested own project or one with a high rejection risk. */
+function disputed(x: SiteView): boolean {
+  if (x.owner < 0) return false;
+  const card = S.view?.me.decision;
+  return (
+    x.curtail > 0 ||
+    (card?.key === 'citizens' && card.siteId === x.id) ||
+    (x.permit === 'pending' && (x.own?.permitRisk ?? 0) >= PROTEST_RISK)
+  );
 }
 
 /** The region's grid is full (or plants are curtailed): the power queues up. */

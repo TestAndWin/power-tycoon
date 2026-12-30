@@ -1,5 +1,5 @@
 /** Objects on the plots: owner flags, hay bales and the plants in all their stages. */
-import { clamp, PLANTS, producing, SEASON, type PlantClass, type PlantType, type SiteView } from '@power-tycoon/engine';
+import { clamp, PLANTS, producing, type PlantClass, type PlantType, type SiteView } from '@power-tycoon/engine';
 import { h1, mix } from './color.js';
 import type { Ctx, Frame, Plot } from './frame.js';
 import type { Quad } from './geometry.js';
@@ -739,7 +739,7 @@ export function drawObject(fr: Frame, { x, qd }: Plot): void {
   sp.op = producing(x);
   if (!x.built) return drawConstruction(fr, sp);
   if (sp.op && !mini && !still && d > 0.15) drawSparks(fr, sp);
-  sp.spin = sp.op ? t * (1.2 + ((x.wind || 7) - 5) * 0.35) * SEASON.wind[q]! : 0;
+  sp.spin = sp.op ? t * (1.2 + ((x.wind || 7) - 5) * 0.35) * fr.wf : 0;
   PLANT_PAINTERS[st](fr, sp);
   if (x.fault) drawFault(fr, sp);
   else if (x.curtail > 0) drawCurtailed(fr, sp);

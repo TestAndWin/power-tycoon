@@ -1,5 +1,6 @@
-/** Synthesized sound effects, ported unchanged from legacy/src/sound.js. */
+/** Synthesized sound effects (from legacy/src/sound.js); music and ambience are in `music.ts`. */
 import { mwh, money } from './format.js';
+import { PREFS } from './prefs.js';
 import { RMO } from './state.js';
 
 type Win = Window & { webkitAudioContext?: typeof AudioContext };
@@ -19,7 +20,7 @@ export const SND = {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   },
   tone(f: number, d: number, type?: OscillatorType, v?: number, f2?: number | null, delay?: number) {
-    if (!this.on) return;
+    if (!this.on || !PREFS.effects) return;
     this.init();
     const c = this.ctx;
     if (!c) return;
@@ -30,14 +31,14 @@ export const SND = {
     o.frequency.setValueAtTime(f, t);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(v || 0.06, t + 0.012);
+    g.gain.linearRampToValueAtTime((v || 0.06) * PREFS.effects, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g).connect(c.destination);
     o.start(t);
     o.stop(t + d + 0.03);
   },
   noise(d: number, v?: number, freq?: number, delay?: number, q?: number) {
-    if (!this.on) return;
+    if (!this.on || !PREFS.effects) return;
     this.init();
     const c = this.ctx;
     if (!c) return;
@@ -54,7 +55,7 @@ export const SND = {
     f.frequency.setValueAtTime(freq || 800, t);
     f.Q.value = q || 1;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(v || 0.05, t + d * 0.3);
+    g.gain.linearRampToValueAtTime((v || 0.05) * PREFS.effects, t + d * 0.3);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(f).connect(g).connect(c.destination);
     s.start(t);
@@ -113,6 +114,16 @@ export const SND = {
   sip() {
     this.noise(0.35, 0.03, 1400, 0, 2);
     this.tone(180, 0.08, 'triangle', 0.05, 140, 0.45);
+  },
+  /** Dog, cat or gull in the office. */
+  pet(kind: string) {
+    if (kind === 'dog') {
+      this.tone(420, 0.1, 'sawtooth', 0.05, 190);
+      this.tone(400, 0.11, 'sawtooth', 0.05, 170, 0.2);
+    } else if (kind === 'cat') {
+      this.tone(520, 0.18, 'triangle', 0.05, 860);
+      this.tone(860, 0.3, 'triangle', 0.05, 480, 0.17);
+    } else for (let i = 0; i < 3; i++) this.tone(1250, 0.2, 'triangle', 0.04, 800, i * 0.24);
   },
   /** The quarter stamp hits the report. */
   stamp() {

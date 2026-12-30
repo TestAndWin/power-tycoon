@@ -6,6 +6,7 @@
 import type { HqLevel, RegionKey } from '@power-tycoon/engine';
 import { money } from '../format.js';
 import { RMO } from '../state.js';
+import { decorColor, type Decor } from '../prefs.js';
 import { FACE } from '../ui/companies.js';
 import { mix } from './color.js';
 import { SEASONS } from './palette.js';
@@ -48,6 +49,8 @@ export interface OfficeData {
   ringing: boolean;
   caller: string;
   headline: string;
+  /** Chosen decoration (see `prefs.ts`). */
+  decor: Decor;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -604,10 +607,10 @@ function windowFrame(d: OfficeData): void {
 
 /* ---------- the room ---------- */
 
-function wall(hq: HqLevel): void {
+function wall(hq: HqLevel, tint: string | null): void {
   const c = ctx!,
     key = KEY[hq];
-  c.fillStyle = { container: '#a9b8b4', altbau: '#d8bf8c', buero: '#e9dfc9', turm: '#d4cab4' }[key];
+  c.fillStyle = tint ?? { container: '#a9b8b4', altbau: '#d8bf8c', buero: '#e9dfc9', turm: '#d4cab4' }[key];
   c.fillRect(0, 0, W, FLOOR);
   if (key === 'container') {
     for (let x = 0; x < W; x += 30) {
@@ -724,25 +727,88 @@ function door(d: OfficeData): void {
   shape(rr(70, 120, 92, 26, 4), '#e2b13c', 2.5);
   text('PRIVAT', 116, 133, `700 13px ${DISPLAY}`, INK, 'center');
 }
-function plant(x: number): void {
+function plant(x: number, kind: string): void {
   const c = ctx!,
     age = T - plantTouched,
     sway = age < 1.6 ? Math.sin(age * 14) * 0.12 * (1 - age / 1.6) : 0;
-  for (const [i, [a0, l, col]] of (
-    [
-      [-1.1, 120, '#3f7a43'],
-      [-0.5, 150, '#4d8f4f'],
-      [0.1, 140, '#3f7a43'],
-      [0.7, 120, '#4d8f4f'],
-      [-0.2, 100, '#5ba25b'],
-    ] as const
-  ).entries()) {
-    const a = a0 + sway * (i % 2 ? 1 : -0.8),
-      ex = x + Math.sin(a) * l,
-      ey = 580 - Math.cos(a) * l;
-    line(x, 590, ex, ey + 20, '#2f5b33', 4);
-    shape(ell(ex, ey, 30, 18, a - 0.4), col, 2.5);
-  }
+  if (kind === 'cactus') {
+    // a saguaro with two arms and a flower
+    const lean = sway * 90;
+    const arm = (path: [number, number][], w: number): void => {
+      for (const [col, lw] of [
+        [INK, w + 6],
+        ['#5c9a62', w],
+      ] as const) {
+        c.strokeStyle = col;
+        c.lineWidth = lw;
+        c.lineCap = c.lineJoin = 'round';
+        c.beginPath();
+        path.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+        c.stroke();
+      }
+    };
+    arm(
+      [
+        [x, 520],
+        [x - 50 + lean * 0.5, 512],
+        [x - 52 + lean, 462],
+      ],
+      24,
+    );
+    arm(
+      [
+        [x, 490],
+        [x + 46 + lean * 0.5, 482],
+        [x + 48 + lean, 430],
+      ],
+      24,
+    );
+    arm(
+      [
+        [x, 566],
+        [x + lean, 392],
+      ],
+      44,
+    );
+    for (const dx of [-10, 4]) line(x + dx + lean, 400, x + dx, 560, 'rgba(30,70,40,.45)', 2);
+    shape(circ(x + lean, 366, 12), '#e8577e', 2.5);
+  } else if (kind === 'palm') {
+    c.strokeStyle = INK;
+    line(x, 570, x + 8 + sway * 60, 430, INK, 18);
+    line(x, 570, x + 8 + sway * 60, 430, '#a8794a', 12);
+    for (let i = 0; i < 7; i++) {
+      const a = -2.75 + i * 0.4 + sway,
+        px = x + 8 + sway * 60,
+        ex = px + Math.cos(a) * 112,
+        ey = 430 + Math.sin(a) * 60 + 26;
+      shape(
+        () => {
+          c.beginPath();
+          c.moveTo(px, 430);
+          c.quadraticCurveTo(px + Math.cos(a) * 60, 430 + Math.sin(a) * 100 - 18, ex, ey);
+          c.quadraticCurveTo(px + Math.cos(a) * 50, 430 + Math.sin(a) * 66, px, 430);
+          c.closePath();
+        },
+        i % 2 ? '#6aa84a' : '#4f8f3f',
+        2.5,
+      );
+    }
+  } else
+    for (const [i, [a0, l, col]] of (
+      [
+        [-1.1, 120, '#3f7a43'],
+        [-0.5, 150, '#4d8f4f'],
+        [0.1, 140, '#3f7a43'],
+        [0.7, 120, '#4d8f4f'],
+        [-0.2, 100, '#5ba25b'],
+      ] as const
+    ).entries()) {
+      const a = a0 + sway * (i % 2 ? 1 : -0.8),
+        ex = x + Math.sin(a) * l,
+        ey = 580 - Math.cos(a) * l;
+      line(x, 590, ex, ey + 20, '#2f5b33', 4);
+      shape(ell(ex, ey, 30, 18, a - 0.4), col, 2.5);
+    }
   shape(
     poly([
       [x - 46, 570],
@@ -756,7 +822,7 @@ function plant(x: number): void {
   );
   shape(rr(x - 52, 562, 104, 16, 4), '#d27a4a', 3);
   // a leaf drifts down to the floor and fades there
-  if (age < 2.6) {
+  if (age < 2.6 && kind !== 'cactus') {
     const f = age / 2.6;
     c.save();
     c.globalAlpha = f < 0.8 ? 1 : (1 - f) / 0.2;
@@ -1275,9 +1341,9 @@ function blink(pid: number, cx: number, cy: number, i: number): void {
     line(x - 2 * k, y, x + 2 * k, y, INK, 1.4);
   }
 }
-function desk(hq: HqLevel): void {
+function desk(hq: HqLevel, tint: string | null): void {
   const c = ctx!;
-  const wood = { container: '#b9935a', altbau: '#7d4b28', buero: '#a8794a', turm: '#5a3a26' }[KEY[hq]];
+  const wood = tint ?? { container: '#b9935a', altbau: '#7d4b28', buero: '#a8794a', turm: '#5a3a26' }[KEY[hq]];
   shape(
     poly([
       [270, 742],
@@ -1369,7 +1435,7 @@ function terminal(d: OfficeData): void {
   if (!RMO && Math.sin(T * 4) > 0) shape(rr(886, 798, 9, 12, 1), '#9fd4a8', 0);
   c.restore();
 }
-function lamp(q: number): void {
+function lamp(q: number, shadeCol: string): void {
   const c = ctx!,
     lit = lampLit(q);
   if (lit) {
@@ -1390,7 +1456,7 @@ function lamp(q: number): void {
       c.quadraticCurveTo(540, 610, 540, 660);
       c.closePath();
     },
-    '#2f6b4f',
+    shadeCol,
     3,
     4,
   );
@@ -1506,6 +1572,109 @@ function nameplate(): void {
   );
   text('VORSTANDSVORSITZ', 700, 773, `700 13px ${DISPLAY}`, '#3d2a08', 'center');
 }
+/** Where the pet sits: on the floor to the left of the desk (moves with the desk). */
+export const PET_HOTSPOT: [number, number, number, number] = [30, 690, 170, 170];
+let petTouched = -99;
+/** Strokes the pet. Returns false while it still reacts. */
+export function touchPet(): boolean {
+  if (now() - petTouched < 1.2) return false;
+  if (!RMO) petTouched = now();
+  return true;
+}
+/** Dog, cat or gull; it breathes, wags or blinks and hops when it is stroked. */
+function pet(kind: string): void {
+  if (kind === 'none') return;
+  const c = ctx!,
+    age = T - petTouched,
+    hop = age < 1.2 ? Math.abs(Math.sin(age * 8)) * 18 * (1 - age / 1.2) : 0,
+    wag = RMO ? 0 : Math.sin(T * (age < 1.2 ? 22 : 5)) * 0.35,
+    shut = !RMO && T % 4.7 < 0.16;
+  c.save();
+  c.translate(112, 846);
+  shape(ell(0, 2, 66, 11), 'rgba(0,0,0,.22)', 0);
+  c.translate(0, -hop);
+  const eye = (x: number, y: number, r = 4.5): void => {
+    if (shut) line(x - r, y, x + r, y, INK, 2.5);
+    else shape(circ(x, y, r), INK, 0);
+  };
+  const tail = (x: number, y: number, len: number, col: string, w: number): void => {
+    const a = -1.0 + wag;
+    for (const [k, lw] of [
+      [INK, w + 5],
+      [col, w],
+    ] as const) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x + len * 0.7, y, x + Math.cos(a) * len, y + Math.sin(a) * len);
+      c.strokeStyle = k;
+      c.lineWidth = lw;
+      c.lineCap = 'round';
+      c.stroke();
+    }
+  };
+  if (kind === 'gull') {
+    line(-10, -16, -10, 0, '#e08a2a', 5);
+    line(8, -16, 8, 0, '#e08a2a', 5);
+    shape(ell(2, -42, 46, 28, 0.12), '#fdfcf6', 3);
+    shape(ell(16, -44, 34, 17, 0.25), '#a9b3ba', 3);
+    shape(circ(-34, -82, 21), '#fdfcf6', 3);
+    shape(
+      poly([
+        [-52, -86],
+        [-82, -78 + (age < 1.2 ? 6 : 0)],
+        [-52, -73],
+      ]),
+      '#f0a52e',
+      2.5,
+    );
+    eye(-39, -86);
+  } else {
+    const dog = kind === 'dog',
+      fur = dog ? '#b9783f' : '#6d6a72',
+      light = dog ? '#f0dcbc' : '#d8d5da';
+    tail(34, -14, dog ? 48 : 58, fur, dog ? 11 : 10);
+    shape(
+      () => {
+        c.beginPath();
+        c.moveTo(-34, 0);
+        c.quadraticCurveTo(-38, -62, -12, -76);
+        c.lineTo(14, -76);
+        c.quadraticCurveTo(46, -50, 42, 0);
+        c.closePath();
+      },
+      fur,
+      3,
+    );
+    shape(ell(-4, -28, 17, 25), light, 2);
+    shape(ell(-20, -2, 14, 8), light, 2.5);
+    shape(ell(12, -2, 14, 8), light, 2.5);
+    if (dog) for (const k of [-1, 1]) shape(ell(-2 + k * 33, -92, 11, 25, k * -0.25), '#7c4a22', 3);
+    else
+      for (const k of [-1, 1])
+        shape(
+          poly([
+            [-2 + k * 29, -102],
+            [-2 + k * 25, -138],
+            [-2 + k * 6, -118],
+          ]),
+          fur,
+          3,
+        );
+    shape(ell(-2, -98, 32, 27), fur, 3);
+    shape(ell(-2, -88, dog ? 17 : 14, dog ? 13 : 9), light, 2);
+    shape(ell(-2, -94, dog ? 6 : 4, dog ? 4.5 : 3), dog ? INK : '#d9788a', 1.5);
+    eye(-15, -104);
+    eye(11, -104);
+    if (dog) {
+      // the collar with a tag in the company colour
+      shape(rr(-22, -76, 40, 9, 4), data!.colors[0] ?? '#2f5bd3', 2.5);
+      shape(circ(-2, -64, 6), '#e2b13c', 2);
+    } else
+      for (const k of [-1, 1]) for (const dy of [-3, 3]) line(-2 + k * 12, -88, -2 + k * 38, -88 + dy * 1.6, INK, 1.4);
+  }
+  c.restore();
+}
+
 /** Detectives on duty: the agency's business card lies on the desk between laptop and mug. */
 function businessCard(name: string): void {
   const c = ctx!,
@@ -1595,18 +1764,20 @@ function draw(): void {
   c.setTransform(scale, 0, 0, scale, 0, 0);
   c.clearRect(0, 0, W, vh);
   c.translate(0, -crop.top);
-  wall(d.hq);
+  const D = d.decor;
+  wall(d.hq, decorColor('wall', D.wall));
   floor(d.hq);
   windowFrame(d);
   map(d);
   monitor(d);
   shelf(d);
   door(d);
-  plant(1490);
+  plant(1490, D.plant);
   // the desk stands at the bottom edge whatever the cropping
   c.translate(0, crop.top - crop.cut);
-  desk(d.hq);
-  lamp(d.q);
+  desk(d.hq, decorColor('desk', D.desk));
+  pet(D.pet);
+  lamp(d.q, decorColor('lamp', D.lamp) ?? '#2f6b4f');
   newspaper(d);
   // at the back edge of the desk, clear of the notepad
   c.translate(0, -22);

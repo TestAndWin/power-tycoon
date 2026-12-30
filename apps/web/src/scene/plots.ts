@@ -63,16 +63,17 @@ export function drawPlotFrames(fr: Frame, plots: Plot[]): void {
         [8, 0.16],
         [4, 0.28],
       ] as const) {
-        ctx.globalAlpha = a;
+        // the rivals' frames stay in the background, the player's own stand out
+        ctx.globalAlpha = x.owner === 0 ? a : a * 0.45;
         ctx.lineWidth = lw * m;
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.strokeStyle = x.owner === 0 ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.55)';
       ctx.lineWidth = lw * 2 + 2.5;
       ctx.stroke();
       ctx.strokeStyle = oc;
-      ctx.lineWidth = lw * 2;
+      ctx.lineWidth = x.owner === 0 ? lw * 2 : lw * 1.3;
       ctx.stroke();
       ctx.restore();
       if (x.owner === 0 && !mini && !still) {

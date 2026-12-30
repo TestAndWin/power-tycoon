@@ -1,3 +1,4 @@
+import type { Mood } from './ui/companies.js';
 import type { PlantSize, PlayerView, QuarterReport, TrickType } from '@power-tycoon/engine';
 import type { StoredGame } from './api.js';
 
@@ -17,6 +18,10 @@ export const UI = {
   trail: [] as string[],
   /** Phone: the sheet with the areas that have no place of their own in the bottom bar is open. */
   more: false,
+  /** Map table: close-up of the selected plot. */
+  near: false,
+  /** The office is being decorated: the tray with the choices is open. */
+  decorating: false,
 };
 
 /** Current game: the last view from the server replaces the legacy global `G`. */
@@ -30,8 +35,8 @@ export const S = {
   rivalMoves: {} as Record<number, { d: string; text: string }[]>,
   /** A rival CEO on the phone (after a confrontation or an overtaking), until the player hangs up. */
   call: null as { pid: number; kind: 'overtook' | 'duelWon' | 'caught' | 'tricked' } | null,
-  /** How each rival CEO looks after the last quarter (grin after a blow against the player, sad when caught). */
-  mood: {} as Record<number, 'grin' | 'sad' | null>,
+  /** How each rival CEO looks right after the last quarter (grin after a blow against the player, sad when caught). */
+  mood: {} as Record<number, Mood>,
 };
 
 /** Phone layout: a bottom bar instead of the office with its objects. */

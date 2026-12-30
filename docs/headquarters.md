@@ -64,7 +64,7 @@ zooms back out. Links inside an area (e.g. "Alle" news) swap the object without 
 
 - Time of day in the window follows the quarter (season light), the office lamp at night/winter
 - Phone buzz, stamp and paper rustle through `sound.ts`, off with the sound button (a looping room sound was
-  left out: it wears on the player)
+  left out: it wears on the player; since phase 10 there is quiet music with long rests, with its own volume)
 - Reduced motion: still picture, no ticker, no wobble
 
 **Phone (< 760 px)**

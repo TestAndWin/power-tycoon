@@ -3,22 +3,24 @@
  * into it and shows its area (see `devices.ts`). The open tasks stand on a notepad; a rival CEO who
  * calls speaks in a bubble above the phone.
  */
-import { feedMw, operating, REGION_KEYS, type RegionKey } from '@power-tycoon/engine';
+import { feedMw, operating, REGION_KEYS, type PlayerSummary, type RegionKey } from '@power-tycoon/engine';
 import { esc } from '../format.js';
 import { readPlayerColors } from '../players.js';
+import { decorAt } from '../prefs.js';
 import {
   DETECTIVE_HOTSPOT,
   LAMP_HOTSPOT,
   mapRegionHotspots,
   MUG_HOTSPOT,
   officeHotspots,
+  PET_HOTSPOT,
   PLANT_HOTSPOT,
   OFFICE_H,
   OFFICE_W,
   showOffice,
   type OfficeData,
 } from '../scene/office.js';
-import { $, S } from '../state.js';
+import { $, S, UI } from '../state.js';
 import {
   CALL_TEXT,
   DECISION_TEXT,
@@ -29,8 +31,10 @@ import {
   siteName,
   TODO_TEXT,
 } from '../texts.js';
-import { siteStatus, todo, V } from './common.js';
-import { portrait, portraitSvg } from './companies.js';
+import { meP, siteStatus, todo, V } from './common.js';
+import { portrait, portraitSvg, standing, trend, type Mood } from './companies.js';
+import { feud, situation, SITUATION_MOOD } from './feud.js';
+import { decorTray } from './decor.js';
 import { byRank } from './rivals.js';
 import { newsList } from './news.js';
 
@@ -68,6 +72,7 @@ function officeData(): OfficeData {
       .join('   ') + `   SPREAD ${Math.round(v.market.spread)} €/MWh   `;
   const card = v.me.decision;
   return {
+    decor: decorAt(v.me.hq),
     hq: v.me.hq,
     q: v.q,
     turn: v.year * 4 + v.q,
@@ -84,7 +89,7 @@ function officeData(): OfficeData {
     rivals: v.players
       .filter((p) => p.id !== v.playerId)
       .sort(byRank)
-      .map((p) => ({ id: p.id, svg: portraitSvg(p.id, colors, S.mood[p.id] ?? null) })),
+      .map((p) => ({ id: p.id, svg: portraitSvg(p.id, colors, S.mood[p.id] ?? rivalMood(p)) })),
     spy: v.players.some((p) => !!p.intel),
     detectives: v.me.detectives ? DETECTIVE_TEXT[v.me.detectives.level].name : null,
     ringing: !!card,
@@ -93,6 +98,10 @@ function officeData(): OfficeData {
       newsList()[0]?.text.replace(/<[^>]+>/g, '') ?? 'Energiewende: Vier Konzerne im Wettlauf um Europas beste Flächen',
   };
 }
+
+/** The photo on the wall follows the relationship and the race. */
+const rivalMood = (p: PlayerSummary): Mood =>
+  SITUATION_MOOD[situation(p, standing(p, meP()).key, feud(V(), p.id), trend(p))];
 
 /** The office scene with its hotspots (buttons laid over the canvas) and `extra` things on the desk. */
 export function officeScene(extra = ''): string {
@@ -127,6 +136,7 @@ export function officeScene(extra = ''): string {
     (v.me.detectives ? hot('tab', 'lobby', 'Detektei im Einsatz', DETECTIVE_HOTSPOT, true) : '') +
     hot('lamp', '', 'Licht an/aus', LAMP_HOTSPOT, true) +
     hot('plant', '', 'Zimmerpflanze', PLANT_HOTSPOT) +
+    (decorAt(v.me.hq).pet !== 'none' ? hot('pet', '', 'Streicheln', PET_HOTSPOT, true) : '') +
     hot('coffee', '', 'Kaffeetasse', MUG_HOTSPOT, true);
   return `<div class="office"><canvas data-office aria-label="Das Büro des Vorstandsvorsitzes" role="img"></canvas>${hots}${extra}</div>`;
 }
@@ -202,5 +212,5 @@ export function notepad(): string {
 
 /** Desktop main view: the office with the notepad on the desk and a calling rival above the phone. */
 export function vOffice(): string {
-  return `<div class="office-wrap">${officeScene(notepad() + rivalCall())}</div>`;
+  return `<div class="office-wrap">${officeScene((UI.decorating ? '' : notepad() + rivalCall()) + decorTray())}</div>`;
 }

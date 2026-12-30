@@ -22,6 +22,8 @@ import type {
   TrickType,
   WorldEventKey,
 } from '@power-tycoon/engine';
+import type { DecorKey } from './prefs.js';
+import type { Situation } from './ui/feud.js';
 import { DECISION_DATA, EXEC_EFFECTS, isConfrontation, REGIONS } from '@power-tycoon/engine';
 import { esc, eur, money, mwh, pct, tons } from './format.js';
 
@@ -812,6 +814,15 @@ export const HQ_TEXT: Record<HqLevel, { name: string; at: string; desc: string }
   },
 };
 
+/** Names of the office decoration (see `DECOR`). */
+export const DECOR_TEXT: Record<DecorKey, { name: string; options: Record<string, string> }> = {
+  wall: { name: 'Wand', options: { std: 'Original', sage: 'Salbei', terra: 'Terrakotta', night: 'Nachtblau' } },
+  desk: { name: 'Schreibtisch', options: { std: 'Original', birch: 'Birke', mahogany: 'Mahagoni', slate: 'Schiefer' } },
+  plant: { name: 'Pflanze', options: { std: 'Gummibaum', cactus: 'Kaktus', palm: 'Palme' } },
+  lamp: { name: 'Lampe', options: { std: 'Grün', red: 'Rot', blue: 'Blau', brass: 'Messing' } },
+  pet: { name: 'Bürotier', options: { none: 'Keins', dog: 'Hund', cat: 'Katze', gull: 'Möwe' } },
+};
+
 interface DecisionText {
   kicker: string;
   title: (c: { site: string; region: string; person: string }) => string;
@@ -968,6 +979,57 @@ export const CALL_TEXT: Record<number, Record<CallKind, string>> = {
     tricked: 'Ihr Projekt verzögert sich? Das tut mir aufrichtig leid. Fast.',
   },
 };
+
+/** What a rival CEO says about the situation (board in "Konkurrenz"); several lines take turns by quarter. */
+export const SITUATION_TEXT: Record<number, Record<Situation, string[]>> = {
+  1: {
+    out: ['Ausgelaufen, aufgelaufen, abgesoffen. Mach’s besser, mein Freund.'],
+    revenge: [
+      'Ich weiß, wer mir da in die Takelage gefasst hat. Zieh dir was Warmes an.',
+      'Ein Ostendorp vergisst nicht. Schon gar nicht bei Gegenwind aus deiner Richtung.',
+    ],
+    taunt: ['Na, nasse Füße gekriegt? War doch nur eine kleine Welle.', 'Seegang gehört dazu. Du gewöhnst dich dran.'],
+    falling: ['Flaute im Quartal. Kommt vor, geht vorbei.', 'Dieses Quartal hat uns ordentlich durchgeschaukelt.'],
+    leads: [
+      'Von hier vorne sieht man dich kaum noch. Soll ich langsamer machen?',
+      'Volle Kraft voraus. Du kannst ja im Kielwasser fahren.',
+    ],
+    ahead: ['Eine Bugwelle Vorsprung. Reicht mir.', 'Knapp ist auch vorne, mein Freund.'],
+    close: ['Ich seh dein Hecklicht. Und es wird größer.', 'Eine gute Böe, dann bin ich an dir vorbei.'],
+    behind: ['Ebbe ist nur die Pause vor der Flut.', 'Lach du ruhig. Ich bau derweil auf See.'],
+  },
+  2: {
+    out: ['Auch die Sonne geht einmal unter. Adiós.'],
+    revenge: [
+      '¡Basta! Das warst du, und das wirst du bereuen.',
+      'Wer mit dem Feuer spielt, sollte nicht neben meinen Solarparks stehen.',
+    ],
+    taunt: ['Zu langsam reagiert. ¡Otra vez será!', 'Geschäft ist Geschäft. Du nimmst das doch nicht persönlich?'],
+    falling: ['Ein Schatten auf der Bilanz. Nur ein Schatten.', 'Bewölkt. Das reißt wieder auf.'],
+    leads: [
+      'Während du liest, habe ich zwei Flächen gepachtet.',
+      'Brauchst du Sonnencreme? Du stehst ganz schön in meinem Glanz.',
+    ],
+    ahead: ['Einen Schritt voraus. Mehr brauche ich nicht.', 'Du zögerst, ich pachte. So einfach ist das.'],
+    close: ['Schau nicht zurück. Doch, schau ruhig: Ich winke.', 'Genieße Platz eins, solange er noch warm ist.'],
+    behind: ['Mittags ist alles noch offen. Wir sprechen uns am Abend.', 'Siesta ist vorbei. Jetzt komme ich.'],
+  },
+  3: {
+    out: ['Auch Gletscher schmelzen. Leben Sie wohl.'],
+    revenge: [
+      'Ich habe Ihren Namen notiert. In Rot. Mit Lineal unterstrichen.',
+      'Rache ist eine Investition mit langer Laufzeit. Ich habe Zeit.',
+    ],
+    taunt: ['Ein bedauerlicher Zufall. Statistisch gesehen.', 'Sie wirken angespannt. Ein Glas Quellwasser?'],
+    falling: ['Eine Korrektur. Innerhalb der Toleranz.', 'Das Quartal entsprach nicht meinen Tabellen.'],
+    leads: ['Alles verläuft nach Plan. Nach meinem.', 'Ihr Rückstand ist auf zwei Nachkommastellen berechnet.'],
+    ahead: ['Ein kleiner, aber solider Vorsprung.', 'Wir liegen vorn. Ich hätte es Ihnen früher sagen können.'],
+    close: ['Wasser steigt langsam. Aber es steigt.', 'Ich rechne. Sie sollten das auch tun.'],
+    behind: ['Geduld. Speicher füllt man von unten.', 'Wer zuletzt einspeist, speist am besten ein.'],
+  },
+};
+/** Heat between the player and a rival, by `Feud.level`. */
+export const FEUD_TEXT = ['Kein Streit', 'Gereizt', 'Offene Fehde', 'Erzfeinde'] as const;
 
 /** Own grid reservations with their remaining time, e.g. "50 MW reserviert, noch 3 Quartale". */
 export const reservationText = (res: { mw: number; left: number }[]): string =>

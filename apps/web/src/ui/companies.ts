@@ -66,8 +66,8 @@ const BUST: Record<number, string> = {
     <path d="M36 46.5q4 1.6 8 0" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`,
 };
 
-/** How a rival CEO looks after the quarter: pleased with a blow against the player, or caught out. */
-export type Mood = 'grin' | 'sad' | null;
+/** Face of a rival CEO: pleased, caught out, furious, smug or brooding. */
+export type Mood = 'grin' | 'sad' | 'angry' | 'smug' | 'think' | null;
 
 /** Face details of the rivals: eye height, skin and where the mouth sits (for moods and blinking). */
 export const FACE: Record<number, { eyeY: number; skin: string; mouthY: number; mouthSkin: string }> = {
@@ -84,6 +84,20 @@ function moodFace(pid: number, mood: Mood): string {
   if (mood === 'grin')
     return `<path d="M33.5 ${y - 1.2}q6.5 7.5 13 0z" fill="#7a2a22" ${S}/><path d="M35 ${y - 0.6}h10" stroke="#fff" stroke-width="1.8"/>
       <path d="M30 ${f.eyeY - 5.5}q4-3 8 0M42 ${f.eyeY - 5.5}q4-3 8 0" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+  const brows = (d: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`,
+    e = f.eyeY,
+    blank = `<ellipse cx="40" cy="${y}" rx="5.5" ry="2.6" fill="${f.mouthSkin}"/>`;
+  if (mood === 'angry')
+    // brows drawn together, clenched teeth, a red face and a throbbing vein
+    return `<ellipse cx="31" cy="${e + 6}" rx="4" ry="2.6" fill="#e0392b" opacity=".45"/><ellipse cx="49" cy="${e + 6}" rx="4" ry="2.6" fill="#e0392b" opacity=".45"/>
+      ${brows(`M29.5 ${e - 6.5}l8 3.6M50.5 ${e - 6.5}l-8 3.6`)}${blank}<rect x="34.5" y="${y - 1.8}" width="11" height="4.6" rx="1.6" fill="#fff" stroke="${INK}" stroke-width="1.5"/><path d="M38.2 ${y - 1.8}v4.6M41.8 ${y - 1.8}v4.6" stroke="${INK}" stroke-width="1"/>
+      <path d="M50 ${e - 13}l3 2-1.4 3 3 1.6" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (mood === 'smug')
+    // one raised brow and a lopsided smile
+    return `${brows(`M30 ${e - 4.6}h7.5M42.5 ${e - 7}q4-3 7.5 0.5`)}${blank}<path d="M35.5 ${y + 0.8}q6 2.4 10.5-3" fill="none" stroke="${INK}" stroke-width="1.9" stroke-linecap="round"/>`;
+  if (mood === 'think')
+    // brows askew, pursed lips
+    return `${brows(`M30 ${e - 6.4}l7.5 1.8M42.5 ${e - 4.4}h7.5`)}${blank}<path d="M37.4 ${y + 0.6}h5.6" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`;
   return `<ellipse cx="40" cy="${y}" rx="5.5" ry="2.6" fill="${f.mouthSkin}"/><path d="M35 ${y + 1.6}q5-4 10 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M54 ${f.eyeY - 9}q3.2 4.4 0 6.6-3.2-2.2 0-6.6z" fill="#9fd2f2" stroke="${INK}" stroke-width="1.2"/>`;
 }

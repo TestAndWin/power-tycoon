@@ -26,6 +26,27 @@ export function loadStored(): StoredGame | null {
   }
   return null;
 }
+const REPORT_KEY = 'wattmogul-report';
+/** The last quarterly report of this game, so the bank statement survives a reload. */
+export function loadReport(gameId: string): QuarterReport | null {
+  try {
+    const o = JSON.parse(localStorage.getItem(REPORT_KEY) ?? 'null') as {
+      gameId: string;
+      report: QuarterReport;
+    } | null;
+    return o?.gameId === gameId ? o.report : null;
+  } catch {
+    return null;
+  }
+}
+export function saveReport(gameId: string, report: QuarterReport): void {
+  try {
+    localStorage.setItem(REPORT_KEY, JSON.stringify({ gameId, report }));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function saveStored(g: StoredGame | null): void {
   try {
     if (g) localStorage.setItem(STORE_KEY, JSON.stringify(g));

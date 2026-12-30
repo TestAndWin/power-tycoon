@@ -78,7 +78,7 @@ function blueprint(): string {
           : l > v.me.hq
             ? `<span class="mono">${money(L.cost, true)}</span>`
             : '';
-    return `<div class="lvl${cls}"><h4>${l + 1}. ${HQ_TEXT[l].name}</h4><p>${HQ_TEXT[l].desc}</p>
+    return `<div class="lvl${cls}"><canvas data-hq="${l}" data-pid="0" data-name="${esc(v.me.name)}" aria-hidden="true"></canvas><h4>${l + 1}. ${HQ_TEXT[l].name}</h4><p>${HQ_TEXT[l].desc}</p>
       <ul><li>${L.seats} ${L.seats > 1 ? 'Plätze' : 'Platz'} im Vorstand</li><li>Unterhalt ${money(L.upkeep, true)} je Quartal</li></ul>${action}</div>`;
   }).join('')}</div>
   <p class="fine">Der Kaufpreis zählt zu 80 % weiter zum Nettovermögen. Ein größerer Sitz öffnet mehr Plätze im Vorstand und bei manchen Entscheidungen eine bessere dritte Option.</p></div>`;

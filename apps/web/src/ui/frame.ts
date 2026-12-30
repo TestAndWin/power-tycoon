@@ -3,7 +3,9 @@
  * object it lives in (see `devices.ts`); on a phone a bottom bar switches the areas and the office is the head of the first one.
  */
 import { esc, money, qStr } from '../format.js';
-import { registerScenes, swapKeepingScenes } from '../scene/index.js';
+import { ambience, musicMood, setMood } from '../music.js';
+import { mountHqPictures } from '../scene/hq.js';
+import { focusCamera, registerScenes, swapKeepingScenes } from '../scene/index.js';
 import { PHONE_TIME, resizeOffice } from '../scene/office.js';
 import { SND } from '../sound.js';
 import { $, isPhone, S, UI } from '../state.js';
@@ -24,6 +26,7 @@ import {
   zoomIn,
   zoomOut,
 } from './devices.js';
+import { decorTray } from './decor.js';
 import { ICON } from './icons.js';
 import { vLobby } from './lobby.js';
 import { vMarket } from './market.js';
@@ -31,7 +34,7 @@ import { vNews } from './news.js';
 import { rivalCall, mountOffice, notepad, officeScene, vOffice } from './office.js';
 import { vOverview } from './overview.js';
 import { vRivals } from './rivals.js';
-import { vSites } from './sites.js';
+import { syncNear, vSites } from './sites.js';
 
 const SPK_ON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>';
@@ -41,10 +44,34 @@ const SPK_OFF =
 const soundButton = (label: string): string =>
   `<button class="btn icon" data-act="sound" aria-label="Ton ${SND.on ? 'aus' : 'an'}schalten" title="Ton ${SND.on ? 'aus' : 'an'}">${SND.on ? SPK_ON : SPK_OFF}${label}</button>`;
 
+/** Music and ambience follow the company's situation and the open area. */
+function renderSound(): void {
+  const v = V(),
+    P = meP(),
+    // on a phone the areas are tabs, on the desktop objects in front of the office
+    area = isPhone() ? UI.tab : UI.folder;
+  ambience(area === 'sites' ? UI.region : null);
+  setMood(
+    musicMood({
+      cash: P.cash,
+      loan: P.loan,
+      creditLimit: v.me.creditLimit,
+      rank: v.me.rank,
+      players: v.players.filter((p) => !p.out).length,
+      turn: v.turn,
+    }),
+  );
+}
+const COG =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>';
+const settingsButton = (label: string): string =>
+  `<button class="btn icon" data-act="settings" aria-label="Einstellungen" title="Einstellungen">${COG}${label}</button>`;
+
 export function render(): void {
   if (!S.view) return;
   renderTop();
   renderView();
+  renderSound();
 }
 /** The bars around the view: the header, and on a phone the bottom bar. */
 export function renderTop(): void {
@@ -67,7 +94,7 @@ function deskTop(endq: string): string {
       <div class="stat cal"><span class="label">Quartal</span><span class="v">${qStr(v.year, v.q)} <span class="season s${v.q}">${SEASON_NAME[v.q]}</span></span></div>
       <div class="stat rank r${v.me.rank}"><i class="ribbon" aria-hidden="true">${v.me.rank}</i><span><span class="label">Rang</span><span class="v">${v.me.rank} von ${alive}</span></span></div>
     </div>
-    <div class="row" style="flex-wrap:nowrap"><button class="btn icon" data-act="rules" aria-label="Spielregeln" title="Spielregeln">?</button>${soundButton('')}
+    <div class="row" style="flex-wrap:nowrap"><button class="btn icon" data-act="rules" aria-label="Spielregeln" title="Spielregeln">?</button>${settingsButton('')}${soundButton('')}
     ${endq}</div>`;
 }
 
@@ -107,7 +134,7 @@ function dock(endq: string): string {
     ? `<div class="mshade" data-act="more"></div><div class="msheet" id="moreSheet">
       <div class="mhead">${crest(0, 34)}<div class="hq-name"><b>${esc(meP().name)}</b><span class="muted">${HQ_TEXT[v.me.hq].name}</span></div></div>
       <div class="mgrid">${MORE_AREAS.map((a) => area(a, 'mitem')).join('')}</div>
-      <div class="mfoot"><button class="btn icon" data-act="rules">?<span>Spielregeln</span></button>${soundButton(`<span>Ton ${SND.on ? 'aus' : 'an'}</span>`)}</div></div>`
+      <div class="mfoot"><button class="btn icon" data-act="rules">?<span>Spielregeln</span></button>${settingsButton('<span>Optionen</span>')}${soundButton(`<span>Ton ${SND.on ? 'aus' : 'an'}</span>`)}</div></div>`
     : '';
   return `${sheet}<div class="dock">${endq}<div class="dtabs">${AREAS.map((a) => area(a, 'dtab')).join('')}<button class="dtab ${inMore ? 'here' : ''}" data-act="more" aria-expanded="${UI.more}" aria-controls="moreSheet">${ICON.more}<span>Mehr</span></button></div></div>`;
 }
@@ -127,7 +154,7 @@ const VIEWS: Record<string, () => string> = {
 
 /** Phone: the first tab is the office with the board's speech bubbles, then the overview. */
 const vPhoneOffice = (): string =>
-  `<div class="stack" style="gap:14px"><div class="office-wrap">${officeScene()}</div>${rivalCall()}${notepad()}${vOverview()}</div>`;
+  `<div class="stack" style="gap:14px"><div class="office-wrap">${officeScene()}</div>${decorTray()}${rivalCall()}${notepad()}${vOverview()}</div>`;
 
 let shownTab = '';
 let shownFolder: string | null = null;
@@ -163,6 +190,12 @@ function renderView(): void {
   mountOffice();
   document.querySelectorAll<HTMLElement>('[data-chart]').forEach(drawChart);
   registerScenes();
+  mountHqPictures();
+  if (document.getElementById('near')) syncNear();
+  else {
+    UI.near = false;
+    focusCamera(null, true);
+  }
 }
 
 /** Desktop: the opened object (laptop, phone, newspaper, …) in front of the office, with a back button. */

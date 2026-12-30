@@ -1,11 +1,66 @@
 /** News tab and the news list of the overview. */
+import type { GameEvent, RegionKey } from '@power-tycoon/engine';
 import { qStr } from '../format.js';
-import { MILESTONE_NAME, milestoneEffects, newsTexts, SEASON_NAME, type NewsKind } from '../texts.js';
+import { MILESTONE_NAME, milestoneEffects, newsTexts, REGION_TEXT, SEASON_NAME, type NewsKind } from '../texts.js';
 import { V } from './common.js';
+import { portrait } from './companies.js';
 
-export function newsList(): { d: string; kind: NewsKind; text: string }[] {
+interface Story {
+  d: string;
+  kind: NewsKind;
+  text: string;
+  event: GameEvent;
+}
+export function newsList(): Story[] {
   const v = V();
-  return v.news.flatMap((n) => newsTexts(v, n.event).map((t) => ({ d: qStr(n.year, n.q), ...t })));
+  return v.news.flatMap((n) => newsTexts(v, n.event).map((t) => ({ d: qStr(n.year, n.q), event: n.event, ...t })));
+}
+/** How much room an event deserves on the front page; everything else is a short notice. */
+const WEIGHT: Partial<Record<GameEvent['type'], number>> = {
+  playerBankrupt: 10,
+  worldEvent: 9,
+  historicEvent: 9,
+  trickSucceeded: 7,
+  trickFailed: 6,
+  gridDuel: 6,
+  awardWon: 6,
+  climateBonus: 5,
+  executiveLeft: 5,
+  hqUpgraded: 5,
+  plantFault: 4,
+  permitDecided: 4,
+  gridWorkStarted: 4,
+};
+const weight = (s: Story): number => {
+  const me = V().playerId,
+    e = s.event as { playerId?: number; actorId?: number | null; targetId?: number; rivalId?: number };
+  return (WEIGHT[s.event.type] ?? 2) + (e.targetId === me || e.rivalId === me || e.playerId === me ? 1.5 : 0);
+};
+/** Front page: the lead and two more stories of the last two quarters by weight, the rest in order. */
+export function layout(list: Story[]): { top: Story[]; rest: Story[] } {
+  const days = [...new Set(list.map((s) => s.d))].slice(0, 2),
+    // the older of the two quarters counts a little less
+    w = (s: Story) => weight(s) - (s.d === days[0] ? 0 : 2);
+  const top = list
+    .filter((s) => days.includes(s.d))
+    .sort((a, b) => w(b) - w(a))
+    .slice(0, 3);
+  return { top, rest: list.filter((s) => !top.includes(s)) };
+}
+/** Region an event happened in. */
+function where(e: GameEvent): RegionKey {
+  const x = e as { siteId?: string; region?: RegionKey };
+  if (x.region) return x.region;
+  const site = V().sites.find((s) => s.id === x.siteId);
+  if (site) return site.r;
+  if (e.type === 'worldEvent')
+    return e.key === 'stormSeries' ? 'ns' : e.key === 'recordSummer' ? 'ib' : e.key === 'drought' ? 'al' : 'nd';
+  return 'nd';
+}
+/** The rival a story is about, for the portrait. */
+function who(e: GameEvent): number | null {
+  const x = e as { playerId?: number; actorId?: number | null; targetId?: number; rivalId?: number };
+  return [x.actorId, x.playerId, x.rivalId, x.targetId].find((p): p is number => p != null && p > 0) ?? null;
 }
 /** Announced milestones that are still ahead (the next `limit` ones). */
 export function milestoneList(limit = Infinity): string {
@@ -32,15 +87,29 @@ export function vNews(): string {
       info: 'Info',
     };
   const v = V(),
-    [lead, ...rest] = newsList();
+    {
+      top: [lead, ...more],
+      rest,
+    } = layout(newsList());
+  const chip = (n: Story) =>
+    `<span class="d">${n.d} · <span class="chip ${k[n.kind] || ''}">${l[n.kind] || 'Info'}</span></span>`;
   return `<article class="paper"><div class="mast"><h2>ENERGIE-KURIER</h2></div>
     <div class="dateline"><span>${SEASON_NAME[v.q]} ${v.year}</span><span>Ausgabe ${qStr(v.year, v.q)}</span></div>
-    ${lead ? `<p class="lead">${lead.text}</p>` : ''}
-    <div class="cols">${rest
-      .map(
-        (n) =>
-          `<p><span class="d">${n.d} · <span class="chip ${k[n.kind] || ''}">${l[n.kind] || 'Info'}</span></span>${n.text}</p>`,
-      )
-      .join('')}</div></article>
+    ${
+      lead
+        ? `<div class="front"><div>${chip(lead)}<p class="lead">${lead.text}</p></div><figure><canvas data-scene="${where(lead.event)}" aria-hidden="true"></canvas><figcaption>${REGION_TEXT[where(lead.event)].name}</figcaption></figure></div>`
+        : ''
+    }
+    ${
+      more.length
+        ? `<div class="second">${more
+            .map((n) => {
+              const p = who(n.event);
+              return `<div>${p === null ? '' : portrait(p, 58)}<div>${chip(n)}<p>${n.text}</p></div></div>`;
+            })
+            .join('')}</div>`
+        : ''
+    }
+    <div class="cols">${rest.map((n) => `<p>${chip(n)}${n.text}</p>`).join('')}</div></article>
   <section class="panel" style="margin-top:16px"><h2 style="margin-bottom:8px">Angekündigte Termine</h2>${milestoneList()}</section>`;
 }

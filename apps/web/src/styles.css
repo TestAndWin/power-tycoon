@@ -5531,3 +5531,474 @@ body.phone .ticks {
     justify-items: start;
   }
 }
+
+/* ---------- film of the quarter (ui/film.ts) ---------- */
+.cine.film {
+  flex-direction: column;
+  gap: 12px;
+}
+.film .cine-stage {
+  width: min(1240px, 96vw, calc((100vh - 110px) * 1.6));
+}
+.film-segs {
+  position: absolute;
+  inset: 12px 14px auto;
+  display: flex;
+  gap: 6px;
+}
+.film-segs i {
+  height: 6px;
+  border: 1px solid rgba(42, 32, 22, 0.7);
+  border-radius: 3px;
+  background: rgba(255, 248, 234, 0.45);
+  overflow: hidden;
+}
+.film-segs u {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--gold);
+}
+.film-meter {
+  position: absolute;
+  right: 16px;
+  top: 32px;
+  padding: 6px 12px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-m);
+  background: #1c2a22;
+  color: #b9f0c4;
+  text-align: right;
+}
+.film-meter .label {
+  display: block;
+  color: #cfe3d2;
+}
+.film-meter b {
+  font-size: var(--fs-l);
+}
+.film .cine-cap {
+  max-width: min(60%, 640px);
+}
+.film .cine-cap p {
+  color: var(--ink);
+}
+.film .cine-cap.k-hit,
+.film .cine-cap.k-fault {
+  border-left: 8px solid var(--bad);
+}
+.film-foe {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  width: min(34%, 330px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: foeIn 0.5s 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.film-foe q {
+  order: -1;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-l);
+  background: #fffdf4;
+  font-weight: 700;
+}
+@keyframes foeIn {
+  from {
+    transform: translateX(60%);
+    opacity: 0;
+  }
+}
+.film-stamp {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  padding: 6px 24px;
+  border: 6px double currentColor;
+  border-radius: var(--r-m);
+  background: rgba(255, 253, 244, 0.86);
+  color: var(--good);
+  font: 800 clamp(26px, 5vw, 60px) / 1.2 var(--display);
+  text-transform: uppercase;
+  transform: translate(-50%, -50%) rotate(-9deg);
+  animation: filmStamp 0.35s 0.55s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+.film-stamp.no {
+  color: var(--bad);
+}
+@keyframes filmStamp {
+  from {
+    transform: translate(-50%, -50%) rotate(-3deg) scale(2.6);
+    opacity: 0;
+  }
+}
+.film-foot .btn {
+  color: var(--ink);
+}
+.film-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  color: #e9dcc0;
+  font-size: var(--fs-s);
+}
+
+/* ---------- map table: close-up of a plot ---------- */
+.nearhud {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.nearhud > * {
+  pointer-events: auto;
+}
+.nearplate {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 14px;
+  border: 2px solid var(--edge);
+  border-left: 8px solid var(--oc, var(--line));
+  border-radius: var(--r-m);
+  background: var(--grain), var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.nearplate b {
+  font-family: var(--display);
+  font-size: var(--fs-m);
+}
+.nearplate span {
+  font-size: var(--fs-s);
+}
+.scene.near .hits,
+.scene.near .rplate {
+  visibility: hidden;
+}
+/* calmer map: the rivals' labels step back until the pointer is near */
+.hit.foreign:not(.sel) .stag {
+  opacity: 0.78;
+}
+.hit.foreign:hover .stag,
+.hit.foreign:focus-visible .stag {
+  opacity: 1;
+}
+
+/* ---------- rivals: portrait in front of their headquarters, words and feud ---------- */
+.board .bhead {
+  display: block;
+  height: 190px;
+  padding: 0;
+  overflow: hidden;
+}
+.board .bhead canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.board .bhead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--oc) 62%, transparent), transparent 75%);
+}
+.board .bhead .portrait {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  bottom: 8px;
+}
+.board .bhead.m-angry .portrait {
+  animation: fume 0.5s 3 linear;
+}
+@keyframes fume {
+  25% {
+    transform: translateX(-3px) rotate(-2deg);
+  }
+  75% {
+    transform: translateX(3px) rotate(2deg);
+  }
+}
+.board .bhead .speech {
+  position: absolute;
+  z-index: 1;
+  left: 134px;
+  right: 12px;
+  top: 14px;
+  padding: 9px 12px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-l);
+  background: #fffdf4;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.board .bhead .speech::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  border: solid var(--edge);
+  border-width: 0 2px 2px 0;
+  background: inherit;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.board .bname {
+  flex: none;
+  flex-wrap: wrap;
+  padding: 12px 16px 8px;
+}
+.board .bname > span:not(.threat, .crest) {
+  flex: 1;
+}
+.board .bname .threat {
+  margin-top: 2px;
+}
+.feud {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0 16px 12px;
+  padding: 8px 12px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface2);
+}
+.feud p {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: var(--fs-s);
+}
+.feud.f2 {
+  background: var(--warn-soft);
+}
+.feud.f3 {
+  background: var(--bad-soft);
+}
+.heat {
+  display: flex;
+  gap: 4px;
+}
+.heat i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.heat .on {
+  background: var(--bad);
+}
+
+/* ---------- headquarters: pictures of the buildings, decoration ---------- */
+.lvl canvas {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 2px solid #e9f1ff;
+  border-radius: var(--r-s);
+}
+.office > .decorbtn {
+  position: absolute;
+  left: 1.2%;
+  bottom: 1.6%;
+}
+.decortray {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-l);
+  background: var(--grain), var(--surface);
+  box-shadow: var(--shadow);
+}
+.office > .decortray {
+  position: absolute;
+  z-index: 4;
+  right: 1.5%;
+  bottom: 2%;
+  width: min(560px, 60%);
+}
+.decortray header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.drow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.drow .label {
+  width: 108px;
+}
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 4px;
+  border: 2px solid color-mix(in srgb, var(--edge) 35%, transparent);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-s);
+  cursor: pointer;
+}
+.swatch[aria-pressed='true'] {
+  border-color: var(--edge);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font-weight: 700;
+}
+.swatch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.swatch i {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--edge);
+  border-radius: 50%;
+}
+.swatch i.none {
+  background: repeating-linear-gradient(45deg, #fff8ea 0 4px, #d8c9a8 4px 8px);
+}
+.swatch em {
+  font-size: var(--fs-xs);
+  font-style: normal;
+}
+
+/* ---------- newspaper front page ---------- */
+.paper .front {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding: 12px 0;
+}
+.paper .d {
+  display: block;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+.paper .front .lead {
+  margin: 6px 0 0;
+}
+.paper figure {
+  margin: 0;
+}
+.paper figure canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 2px solid var(--edge);
+  filter: sepia(0.55) saturate(0.6) contrast(1.08);
+}
+.paper figcaption {
+  margin-top: 3px;
+  font-size: var(--fs-xs);
+  font-style: italic;
+}
+.paper .second {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 14px;
+  padding: 12px 0;
+  border: solid var(--edge);
+  border-width: 1px 0;
+}
+.paper .second > div {
+  display: flex;
+  gap: 12px;
+}
+.paper .second p {
+  margin: 3px 0 0;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.paper .second .portrait {
+  flex: none;
+  filter: sepia(0.35);
+}
+
+/* ---------- bank letter, settings ---------- */
+.statement.letter p {
+  margin: 0 0 12px;
+  font-family: var(--sans);
+  font-size: var(--fs-m);
+}
+.statement.letter .holder {
+  margin-top: 18px;
+}
+.statement.letter .sig b {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--display);
+  color: #23508a;
+}
+.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 200px);
+  align-items: center;
+  gap: 14px;
+}
+.slider span {
+  display: flex;
+  flex-direction: column;
+}
+.slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .film .cine-stage {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+  }
+  .film .cine-cap {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+  .film-foe {
+    right: 12px;
+    top: 100px;
+    bottom: auto;
+    width: 62%;
+  }
+  .paper .front,
+  .paper .second {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paper .front figure {
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-foe,
+  .film-stamp,
+  .board .bhead.m-angry .portrait {
+    animation: none;
+  }
+}
