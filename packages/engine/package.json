@@ -20,6 +20,6 @@
     "simulate": "tsx scripts/simulate.ts"
   },
   "devDependencies": {
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.18"
   }
 }
