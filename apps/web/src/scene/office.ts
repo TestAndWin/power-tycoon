@@ -1460,7 +1460,8 @@ function lamp(q: number, shadeCol: string): void {
     3,
     4,
   );
-  if (lit) shape(ell(450, 662, 80, 8), '#ffe9a8', 2);
+  // the open underside shows either way, only its light changes
+  shape(ell(450, 662, 80, 8), lit ? '#ffe9a8' : mix(shadeCol, '#000000', 0.55), 2);
 }
 /** Breaks `s` into at most `max` lines of `width` px. */
 function wrap(s: string, width: number, font: string, max: number): string[] {
@@ -1714,15 +1715,18 @@ function mug(col: string, full: boolean): void {
   const c = ctx!;
   c.save();
   c.translate(90, 0);
-  shape(rr(1110, 840, 64, 74, 8), col, 3, 4);
+  // the handle first: its ends vanish behind the mug
   c.beginPath();
-  c.arc(1180, 876, 18, -1.3, 1.3);
+  c.moveTo(1166, 858);
+  c.arc(1175, 876, 18, -Math.PI / 2, Math.PI / 2);
+  c.lineTo(1166, 894);
   c.strokeStyle = INK;
   c.lineWidth = 9;
   c.stroke();
   c.strokeStyle = col;
   c.lineWidth = 4;
   c.stroke();
+  shape(rr(1110, 840, 64, 74, 8), col, 3, 4);
   shape(ell(1142, 842, 30, 7), full ? '#4a2e1a' : mix(col, '#000000', 0.55), 2.5);
   c.save();
   c.translate(1142, 878);
