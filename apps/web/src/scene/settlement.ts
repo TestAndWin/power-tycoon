@@ -257,24 +257,30 @@ function ship(fr: Frame, x: number, y: number, s: number, dir: number, k: number
   ctx.restore();
 }
 
+/** Traffic at sea: ships far out at the horizon, behind the platform; one more for every four plants. */
+export function drawShips(fr: Frame, plants: number): void {
+  const { ctx, W, H, g, r, t, still } = fr,
+    at = (f: number) => g.hz + (H - g.hz) * f;
+  if (r !== 'ns') return;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (let k = 0; k < Math.min(4, 1 + Math.floor(plants / 4)); k++) {
+    const dir = k % 2 ? -1 : 1,
+      span = W * 1.3,
+      u = still ? h1(k + 3) * span : (h1(k + 3) * span + t * W * (0.006 + h1(k) * 0.005)) % span,
+      x = dir > 0 ? u - W * 0.15 : W * 1.15 - u;
+    ship(fr, x, at(0.012 + k * 0.012), W * (0.011 + k * 0.002), dir, k);
+  }
+  ctx.restore();
+}
+
 /** Everything around the plots; `plants` = finished plants of all companies in the region. */
 export function drawSettlement(fr: Frame, plants: number): void {
   const { ctx, W, H, g, r, t, still } = fr,
     at = (f: number) => g.hz + (H - g.hz) * f;
+  if (r === 'ns') return;
   ctx.save();
   ctx.lineJoin = 'round';
-  if (r === 'ns') {
-    // traffic at sea: ships far out, one more for every four plants
-    for (let k = 0; k < Math.min(4, 1 + Math.floor(plants / 4)); k++) {
-      const dir = k % 2 ? -1 : 1,
-        span = W * 1.3,
-        u = still ? h1(k + 3) * span : (h1(k + 3) * span + t * W * (0.006 + h1(k) * 0.005)) % span,
-        x = dir > 0 ? u - W * 0.15 : W * 1.15 - u;
-      ship(fr, x, at(0.012 + k * 0.012), W * (0.011 + k * 0.002), dir, k);
-    }
-    ctx.restore();
-    return;
-  }
   if (plants > 0) powerLine(fr, 1);
   if (plants >= 4) powerLine(fr, -1);
   // everything standing on the ground, drawn back to front: trees, houses, factory, the car on the road

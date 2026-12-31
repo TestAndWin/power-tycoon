@@ -27,7 +27,7 @@ import { drawObject, drawOwnerFlag } from './objects.js';
 import { DEFAULT_PLAYER_COLORS, FIELDS, SEASONS } from './palette.js';
 import { drawFields, drawPlotFrames } from './plots.js';
 import { showcase } from './showcase.js';
-import { drawCrew, drawPasture, drawProtest, drawSettlement } from './settlement.js';
+import { drawCrew, drawPasture, drawProtest, drawSettlement, drawShips } from './settlement.js';
 import { drawSky } from './sky.js';
 import { drawWeather, WEATHER_WIND, type Weather } from './weather.js';
 
@@ -320,12 +320,14 @@ function drawWorld(
   drawTexture(fr, sc.pat);
   drawPlotFrames(fr, plots);
   drawNightFrames(fr, plots);
+  const plants = plots.filter((p) => p.x.built).length;
   if (!fr.mini) {
+    drawShips(fr, plants);
     drawGridFlow(fr, plots, congested);
     drawSubstation(fr);
   }
   // the surroundings follow the region's plants
-  if (!fr.mini) drawSettlement(fr, plots.filter((p) => p.x.built).length);
+  if (!fr.mini) drawSettlement(fr, plants);
   // objects back to front
   for (const plot of plots) {
     if (!fr.mini && plot.x.owner < 0) drawPasture(fr, plot);
