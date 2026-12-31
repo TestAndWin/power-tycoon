@@ -13,7 +13,7 @@ import { houseCount } from '../src/scene/settlement.js';
 import { SITUATION_TEXT } from '../src/texts.js';
 import { feud, situation } from '../src/ui/feud.js';
 import { filmScenes, workScenes, workState } from '../src/ui/film.js';
-import { layout } from '../src/ui/news.js';
+import { layout, outage } from '../src/ui/news.js';
 import { S } from '../src/state.js';
 
 const base = (): PlayerView => playerView(createGame({ companyName: 'T', autoMinigames: true, seed: 1 }), 0);
@@ -145,5 +145,18 @@ describe('newspaper', () => {
     const { top, rest } = layout(list);
     expect(top[0]).toBe(world);
     expect(rest).toEqual([old]);
+  });
+  it('tells whether a reported outage of an own plant is still open', () => {
+    const v = (S.view = base()),
+      x = v.sites.find((s) => s.id === 'nd0')!,
+      hack: GameEvent = { ...trick(1, 0, true), trick: 'hack' } as GameEvent,
+      older: GameEvent = { type: 'plantFault', playerId: 0, siteId: 'nd0', cause: 'technical' },
+      list = [{ event: hack }, { event: older }];
+    expect(outage(hack, list)).toBeNull(); // not an own plant
+    Object.assign(x, { owner: 0, type: 'wind', built: true, grid: true, fault: true });
+    expect([outage(hack, list), outage(older, list)]).toEqual(['open', 'over']);
+    x.fault = false;
+    expect(outage(hack, list)).toBe('over');
+    expect(outage(trick(1, 0, true), list)).toBeNull(); // a citizens' initiative is no outage
   });
 });
