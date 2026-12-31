@@ -4,6 +4,7 @@ import {
   GAME_YEARS,
   isConfrontation,
   rivalProfile,
+  START_YEAR,
   type QuarterReport,
   type RegionKey,
   type RivalActionLog,
@@ -144,7 +145,7 @@ export function startRegion(): RegionKey {
 }
 export function showStart(canContinue: boolean, name = 'Deichwatt AG', years = GAME_YEARS): void {
   openModal(
-    `<header class="hero"><span class="label">Ab 2026 · 5 oder 10 Jahre Energiewende</span><h2>${LOGO}Wattmogul</h2><p>Vier Konzerne, vier Regionen: pachten, genehmigen, bauen, ans Netz – und der Konkurrenz ab und zu eine Klage an den Hals hängen.</p></header><div class="startcard">
+    `<header class="hero"><span class="label">Ab ${START_YEAR} · 5 oder 10 Jahre Energiewende</span><h2>${LOGO}Wattmogul</h2><p>Vier Konzerne, vier Regionen: pachten, genehmigen, bauen, ans Netz – und der Konkurrenz ab und zu eine Klage an den Hals hängen.</p></header><div class="startcard">
     <div class="foes"><span class="label">Deine Gegner</span><div class="foe-row">${[1, 2, 3].map((id) => `<div class="foe" style="--oc:var(--c${id})">${portrait(id, 44)}<span><b>${esc(RIVAL_TEXT[id]!.ceo)}</b><span class="muted">${esc(rivalProfile(id).name)}</span><i>„${esc(RIVAL_TEXT[id]!.motto)}“</i></span></div>`).join('')}</div></div>
     <div class="field-grid">
       <label for="sName">Konzernname<input type="text" id="sName" value="${esc(name)}" maxlength="24"></label>

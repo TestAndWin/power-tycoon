@@ -21,10 +21,10 @@ describe('endQuarter', () => {
     const { state, report, rivalActions } = await endQuarter(g, idleRivals);
     expect(state).not.toBe(g);
     expect(g.turn).toBe(0);
-    expect([state.year, state.q, state.turn]).toEqual([2026, 1, 1]);
+    expect([state.year, state.q, state.turn]).toEqual([2027, 1, 1]);
     expect(state.priceHist).toHaveLength(2);
     expect(state.players[0]!.hist).toHaveLength(2);
-    expect(report).toMatchObject({ year: 2026, q: 0, startCash: 30e6 });
+    expect(report).toMatchObject({ year: 2027, q: 0, startCash: 30e6 });
     expect(rivalActions.map((r) => r.playerId)).toEqual([1, 2, 3]);
     expect(state.fx).toBeNull();
     expect(state.offers.length).toBe(3);
@@ -145,9 +145,9 @@ describe('endQuarter', () => {
   it('announces the milestones that are still ahead in the player view', async () => {
     let g = newGame();
     expect(playerView(g, 0).milestones.map((h) => h.key)).toEqual(HIST.map((h) => h.key));
-    while (g.year < 2028) g = (await endQuarter(g, idleRivals)).state;
+    while (g.year < 2029) g = (await endQuarter(g, idleRivals)).state;
     const next = playerView(g, 0).milestones;
-    expect(next[0]).toEqual({ year: 2029, q: 1, key: 'grid2030', grid: 150 });
+    expect(next[0]).toEqual({ year: 2030, q: 1, key: 'grid2030', grid: 150 });
     expect(next).toHaveLength(HIST.length - 1);
   });
 
@@ -163,7 +163,7 @@ describe('endQuarter', () => {
     }
     expect(n).toBe(40);
     expect(g.over).toBe('time');
-    expect([g.year, g.q]).toEqual([2036, 0]);
+    expect([g.year, g.q]).toEqual([2037, 0]);
     expect(keys).toEqual(['ets2', 'grid2030', 'hydrogen', 'coalExit', 'eu2040']);
     expect(g.ppaBoost).toBe(1.6);
     expect(g.spreadAdd).toBe(20);

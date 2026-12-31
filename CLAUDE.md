@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser strategy game about the energy transition (2026–2035). The player runs an
+Browser strategy game about the energy transition (2027–2036). The player runs an
 energy company, leases sites in four regions, gets permits, builds wind/solar/storage/hydro
 plants, connects them to the grid and competes against three rival companies.
 

@@ -251,7 +251,7 @@ describe('build with minigame challenges', () => {
   });
   it('learning curve lowers build costs over time', () => {
     const g = newGame();
-    g.year = 2031;
+    g.year = 2032;
     expect(playerView(g, 0).costs.solar.build).toBe(Math.round((15e6 * Math.pow(0.96, 5)) / 1e4) * 1e4);
   });
 });

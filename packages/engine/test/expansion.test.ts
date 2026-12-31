@@ -52,7 +52,7 @@ describe('grid expansion', () => {
     g.players[0]!.cash = EXPAND_COST.nd - 1;
     fails(g, expand, 'insufficientFunds');
     g.players[0]!.cash = 100e6;
-    Object.assign(g, { year: 2035, q: 1, turn: 37 });
+    Object.assign(g, { year: 2036, q: 1, turn: 37 });
     ok(g, expand);
     Object.assign(g, { q: 2, turn: 38 });
     fails(g, expand, 'invalidState');
@@ -86,7 +86,7 @@ describe('grid expansion', () => {
 
   it('a rival pays for one when the grid is full and money is there, not with free grid', async () => {
     const g = newGame(5, true);
-    Object.assign(g, { year: 2031, q: 0, turn: 20 });
+    Object.assign(g, { year: 2032, q: 0, turn: 20 });
     g.players[1]!.cash = 300e6;
     for (const x of g.sites) if (x.r === 'nd') x.wind = 9;
     const ctx = { playerId: 1, profile: { name: 'X', pref: [] }, random: () => 0.5 };

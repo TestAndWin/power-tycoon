@@ -1,6 +1,6 @@
 # Power Tycoon (Wattmogul)
 
-Browser strategy game about the energy transition 2026–2035: lease sites, build wind, offshore,
+Browser strategy game about the energy transition 2027–2036: lease sites, build wind, offshore,
 solar, storage and hydro plants and outplay three rival companies. UI in German.
 
 This repo is the successor of the single-file game at testandwin.net/power-tycoon:

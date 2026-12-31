@@ -211,7 +211,7 @@ export const PRICE_SEASON = [1.12, 0.92, 0.9, 1.06];
 export const TARGET_DRIFT = 1.0025;
 export const PRICE_FOLLOW = 0.15;
 
-export const START_YEAR = 2026;
+export const START_YEAR = 2027;
 /** Default game length in years. */
 export const GAME_YEARS = 10;
 /** Game lengths the player can choose (stored games of 3 years keep their length). */
@@ -447,11 +447,11 @@ export interface HistoricDef {
  * plan with them.
  */
 export const HIST: readonly HistoricDef[] = [
-  { year: 2027, q: 2, key: 'ets2', target: 1.08 },
-  { year: 2029, q: 1, key: 'grid2030', grid: 150 },
-  { year: 2031, q: 0, key: 'hydrogen', target: 1.15, ppaBoost: 1.6 },
-  { year: 2032, q: 3, key: 'coalExit', target: 1.1, spread: 20 },
-  { year: 2034, q: 2, key: 'eu2040', target: 1.06 },
+  { year: 2028, q: 2, key: 'ets2', target: 1.08 },
+  { year: 2030, q: 1, key: 'grid2030', grid: 150 },
+  { year: 2032, q: 0, key: 'hydrogen', target: 1.15, ppaBoost: 1.6 },
+  { year: 2033, q: 3, key: 'coalExit', target: 1.1, spread: 20 },
+  { year: 2035, q: 2, key: 'eu2040', target: 1.06 },
 ];
 
 /** The milestones of a game from `startYear` to `endYear`: the 10-year schedule squeezed into the game length. */

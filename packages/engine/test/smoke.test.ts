@@ -48,12 +48,12 @@ async function playFullGame(seed: number, seat0?: OpponentStrategy): Promise<Gam
   return g;
 }
 
-describe('bot-vs-bot smoke games 2026–2035', () => {
+describe('bot-vs-bot smoke games 2027–2036', () => {
   it('plays full games without exceptions and keeps invariants', async () => {
     for (let seed = 1; seed <= 8; seed++) {
       const g = await playFullGame(seed, new SmartOpponent());
       expect(['time', 'bankrupt', 'monopoly']).toContain(g.over);
-      if (g.over === 'time') expect(g.year).toBe(2036);
+      if (g.over === 'time') expect(g.year).toBe(2037);
     }
   }, 30_000);
 

@@ -17,7 +17,7 @@ import { layout, outage } from '../src/ui/news.js';
 import { S } from '../src/state.js';
 
 const base = (): PlayerView => playerView(createGame({ companyName: 'T', autoMinigames: true, seed: 1 }), 0);
-const rep = (...events: GameEvent[]) => ({ events, gen: 1000, year: 2026, q: 0 }) as unknown as QuarterReport;
+const rep = (...events: GameEvent[]) => ({ events, gen: 1000, year: 2027, q: 0 }) as unknown as QuarterReport;
 const trick = (actorId: number | null, targetId: number, suspected: boolean): GameEvent => ({
   type: 'trickSucceeded',
   actorId,
@@ -86,7 +86,7 @@ describe('own building work in the film', () => {
 describe('feud', () => {
   const withNews = (...events: GameEvent[]): PlayerView => ({
     ...base(),
-    news: events.map((event) => ({ year: 2026, q: 0 as const, event })),
+    news: events.map((event) => ({ year: 2027, q: 0 as const, event })),
   });
   it('heats up with known blows; a secret attack of the player stays unnoticed', () => {
     expect(feud(withNews(trick(0, 1, false)), 1)).toMatchObject({ level: 0, mine: 1, last: null });

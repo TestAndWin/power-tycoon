@@ -17,7 +17,7 @@ describe('turning points of the final report', () => {
       const siteId = g.sites[0]!.id;
       g.news = [
         {
-          year: 2026,
+          year: 2027,
           q: 1,
           event: { type: 'trickSucceeded', trick: 'hack', actorId: null, targetId: 0, siteId, suspected: false },
         },
@@ -38,7 +38,7 @@ describe('turning points of the final report', () => {
   it('does not count the climate bonus as a good quarter', () => {
     const list = points((g) => {
       g.players[0]!.hist = [30e6, 33e6, 34e6, 34e6, 54e6];
-      g.news = [{ year: 2027, q: 0, event: { type: 'climateBonus', playerId: 0, co2: 1e6, amount: 20e6 } }];
+      g.news = [{ year: 2028, q: 0, event: { type: 'climateBonus', playerId: 0, co2: 1e6, amount: 20e6 } }];
     });
     expect(list.find((p) => p.text.includes('bestes Quartal'))?.i).toBe(0);
   });

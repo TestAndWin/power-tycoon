@@ -127,12 +127,12 @@ describe('awards', () => {
     game((g, site) => {
       Object.assign(site('ib0'), { owner: 0, type: 'solar', permit: 'approved', built: true, grid: true });
       g.players[0]!.awards = [{ key: 'firstPlant', turn: 3, gold: true }];
-      g.players[1]!.awards = [{ key: 'cup', turn: 4, gold: true, year: 2026 }];
+      g.players[1]!.awards = [{ key: 'cup', turn: 4, gold: true, year: 2027 }];
     });
     const html = vAwards();
     expect(html).toContain('Gold – als Erste');
     expect(html).toContain('30 von 500');
-    expect(html).toContain('2026</b> · Möwenkraft AG');
+    expect(html).toContain('2027</b> · Möwenkraft AG');
     expect(html).toContain('Rennen um den Jahrespokal');
   });
 
@@ -141,9 +141,9 @@ describe('awards', () => {
     expect(newsTexts(v, { type: 'awardWon', playerId: 2, award: 'offshore', gold: true })[0]!.text).toContain(
       '„Offshore-Pionier“ in Gold für Siestasol',
     );
-    expect(newsTexts(v, { type: 'awardWon', playerId: 0, award: 'cup', gold: true, year: 2027 })[0]).toMatchObject({
+    expect(newsTexts(v, { type: 'awardWon', playerId: 0, award: 'cup', gold: true, year: 2028 })[0]).toMatchObject({
       kind: 'good',
-      text: expect.stringContaining('Jahrespokal 2027'),
+      text: expect.stringContaining('Jahrespokal 2028'),
     });
   });
 });

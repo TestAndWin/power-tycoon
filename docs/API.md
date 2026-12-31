@@ -98,7 +98,7 @@ option and disables it while `error` is set; the server still validates every re
 {
   "view": { … },
   "report": {
-    "year": 2026, "q": 0,
+    "year": 2027, "q": 0,
     "lines": [{ "kind": "spot", "amount": 1234567, "mwh": 15000 }, { "kind": "opex", "amount": -120000 }],
     "events": [ … ], "gen": 15000, "startCash": 0, "endCash": 0, "price": 0
   },

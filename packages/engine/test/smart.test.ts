@@ -69,7 +69,7 @@ describe('SmartOpponent', () => {
     const a = await play(31);
     const b = await play(31);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(a.year).toBe(2036);
+    expect(a.year).toBe(2037);
   }, 30_000);
 
   it('a timid variant (little debt, few projects, no forecast) ends clearly behind', async () => {
@@ -99,7 +99,7 @@ describe('SmartOpponent', () => {
 
   it('sells a leased site that can never be connected (unless selling is switched off)', async () => {
     const g = newGame(7, true);
-    g.year = 2030;
+    g.year = 2031;
     g.turn = 16;
     g.grid.al = 0;
     const x = setupSite(g, 'al3', 1, 'leased');
@@ -209,7 +209,7 @@ describe('SmartOpponent', () => {
     const reserves = async () => (await decide(g)).filter((a) => a.type === 'reserveGrid').length;
     expect(await reserves()).toBeGreaterThan(0);
     // a park that does not pay off any more is not built: nothing to reserve for
-    g.year = 2035;
+    g.year = 2036;
     g.turn = 36;
     expect(await reserves()).toBeGreaterThan(0);
     x.wind = 7;
@@ -246,7 +246,7 @@ describe('SmartOpponent', () => {
     const repowers = async () => (await decide(g)).filter((a) => a.type === 'repower');
     expect(await repowers()).toEqual([{ type: 'repower', siteId: 'ns3' }]);
     // not in the last quarters: the plant would be offline without paying off
-    g.year = 2035;
+    g.year = 2036;
     g.q = 3;
     g.turn = 39;
     expect(await repowers()).toEqual([]);

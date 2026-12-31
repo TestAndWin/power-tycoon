@@ -267,8 +267,8 @@ describe('awards', () => {
     for (let i = 0; i < 3; i++) g = (await endQuarter(g, [])).state;
     g.players[3]!.cash += 50e6;
     g = (await endQuarter(g, [])).state;
-    expect([g.year, g.q]).toEqual([2027, 0]);
-    expect(g.players[3]!.awards).toContainEqual({ key: 'cup', turn: 4, gold: true, year: 2026 });
+    expect([g.year, g.q]).toEqual([2028, 0]);
+    expect(g.players[3]!.awards).toContainEqual({ key: 'cup', turn: 4, gold: true, year: 2027 });
     expect(g.players.filter((p) => p.awards.some((a) => a.key === 'cup'))).toHaveLength(1);
   });
 

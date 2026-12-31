@@ -69,8 +69,8 @@ describe('POST /api/games', () => {
   });
   it('stores the game length (default ten years) and rejects other lengths', async () => {
     const end = (g: { view: unknown }) => (g.view as { endYear: number }).endYear;
-    expect(end(await newGame())).toBe(2036);
-    expect(end(await newGame({ companyName: 'X', autoMinigames: true, years: 5 }))).toBe(2031);
+    expect(end(await newGame())).toBe(2037);
+    expect(end(await newGame({ companyName: 'X', autoMinigames: true, years: 5 }))).toBe(2032);
     for (const years of [3, 4]) {
       const res = await app.inject({
         method: 'POST',
@@ -265,8 +265,8 @@ describe('end-quarter', () => {
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.view).toMatchObject({ year: 2026, q: 1 });
-    expect(body.report).toMatchObject({ year: 2026, q: 0, startCash: 30e6 });
+    expect(body.view).toMatchObject({ year: 2027, q: 1 });
+    expect(body.report).toMatchObject({ year: 2027, q: 0, startCash: 30e6 });
     expect(Array.isArray(body.report.lines)).toBe(true);
     // a rival's survey is private
     expect(body.rivalActions[0]).toEqual({ playerId: 1, events: [] });
