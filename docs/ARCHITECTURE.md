@@ -349,7 +349,9 @@ interface OpponentStrategy {
 
 Same pattern as `eat-hike-art` (MicroK8s on the eServer):
 
-- `Dockerfile`: multi-stage, `node:24-alpine`, build tools for `better-sqlite3`, non-root user `1001`.
+- `Dockerfile`: multi-stage, `node:24` Alpine image pinned by digest, build tools for `better-sqlite3`, non-root user `1001`.
+- Dependency updates have a cool-down of 7 days (`cooldown` in `.github/dependabot.yml`, `minimumReleaseAge`
+  in `pnpm-workspace.yaml`). Base image updates arrive only by merging the Dependabot proposal and deploying.
 - `deploy.sh`: `docker build` → `docker save` → `microk8s ctr image import` → `kubectl apply` → rollout restart.
 - `k8s/`: `namespace.yaml`, `configmap.yaml`, `deployment.yaml`, `service.yaml`, `networkpolicy.yaml`,
   `ingress.yaml`

@@ -53,8 +53,7 @@ prepare_data_dir() {
 build_image() {
     local TAR_FILE="${APP}.tar"
     echo -e "\n${YELLOW}Building Docker image...${NC}"
-    # --pull: otherwise an old, locally cached node image with known holes stays in use
-    docker build --pull --no-cache -t ${IMAGE_NAME} .
+    docker build --no-cache -t ${IMAGE_NAME} .
 
     echo -e "${YELLOW}Importing image to MicroK8s...${NC}"
     docker save ${IMAGE_NAME} > ${TAR_FILE}

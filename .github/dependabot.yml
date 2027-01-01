@@ -1,9 +1,13 @@
+# Cool-down: new versions are proposed after 7 days, a compromised release is usually found by then.
+# Security updates are not delayed by it.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       npm:
         patterns: ['*']
@@ -11,6 +15,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       # the Node version is a deliberate choice (.nvmrc)
       - dependency-name: node
@@ -19,6 +25,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']

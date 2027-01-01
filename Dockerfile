@@ -1,5 +1,9 @@
 # Build: engine + web + api, then a pruned production copy of the api package.
-FROM node:24-alpine AS build
+# The base image is pinned by digest, so a build never picks up a fresh, unchecked image.
+# Dependabot proposes newer ones after a cool-down of 7 days (.github/dependabot.yml).
+FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
+
+FROM base AS build
 RUN apk add --no-cache python3 make g++ \
   && corepack enable
 WORKDIR /src
@@ -15,7 +19,7 @@ RUN pnpm build \
   && cp -r apps/web/dist /out/web
 
 # Runtime: only node, the compiled api with its production dependencies and the web build.
-FROM node:24-alpine
+FROM base
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
