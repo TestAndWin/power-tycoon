@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { geo } from '../src/scene/geometry.js';
-import { carAt, roadHalf, roadLine, spot, VILLAGE } from '../src/scene/village.js';
+import { carAt, coversRoad, roadHalf, roadLine, spot, VILLAGE } from '../src/scene/village.js';
 
 const W = 970,
   H = 660,
@@ -19,6 +19,27 @@ describe.each(['nd', 'ib', 'al'] as const)('village %s', (r) => {
           const above = p.y - q.y;
           expect(above < -roadHalf(g, W, q.y) || above > W * 0.014, `${p.x},${p.y} at ${q.x},${q.y}`).toBe(true);
         }
+  });
+
+  it.each([
+    [970, 582],
+    [970, 660],
+    [820, 820],
+  ])('keeps walls and roofs off the roads at %i × %i', (w, h) => {
+    const view = geo(w, h),
+      line = roadLine(view, h, plan.road),
+      covering = (s: [number, number], left: number, right: number, height: number): boolean => {
+        const p = spot(view, h, s),
+          u = w * 0.021 * view.sc(p.y);
+        return coversRoad(view, w, line, {
+          left: p.x - u * left,
+          right: p.x + u * right,
+          top: p.y - u * height,
+          bottom: p.y,
+        });
+      };
+    expect(plan.houses.filter((s) => covering(s, 0.95, 0.95, 1.4))).toEqual([]);
+    expect(covering(plan.church, 0.65, 1.68, 2.3)).toBe(false);
   });
 
   it('lets the car enter and leave outside the picture and never jump', () => {

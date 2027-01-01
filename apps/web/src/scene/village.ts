@@ -27,11 +27,11 @@ export const VILLAGE: Record<Exclude<RegionKey, 'ns'>, Village> = {
     ],
     houses: [
       [0.3, 0.215],
-      [0.76, 0.21],
+      [0.74, 0.21],
       [0.17, 0.375],
       [0.12, 0.22],
       [0.44, 0.38],
-      [0.92, 0.2],
+      [0.87, 0.2],
       [0.72, 0.385],
       [0.3, 0.12],
       [0.64, 0.11],
@@ -75,8 +75,8 @@ export const VILLAGE: Record<Exclude<RegionKey, 'ns'>, Village> = {
     road: [
       [-0.15, 0.1],
       [0.35, 0.11],
-      [0.74, 0.15],
-      [0.7, 0.22],
+      [0.62, 0.15],
+      [0.59, 0.22],
       [0.3, 0.27],
       [0.17, 0.35],
       [0.45, 0.43],
@@ -84,20 +84,20 @@ export const VILLAGE: Record<Exclude<RegionKey, 'ns'>, Village> = {
     ],
     houses: [
       [0.4, 0.2],
-      [0.88, 0.3],
-      [0.62, 0.36],
+      [0.82, 0.3],
+      [0.57, 0.36],
       [0.12, 0.21],
-      [0.93, 0.13],
+      [0.87, 0.13],
       [0.16, 0.5],
       [0.55, 0.075],
-      [0.86, 0.41],
+      [0.79, 0.41],
       [0.05, 0.3],
       [0.2, 0.07],
       [0.42, 0.33],
       [0.7, 0.07],
       [0.12, 0.76],
     ],
-    church: [0.9, 0.22],
+    church: [0.79, 0.22],
     extra: [0.36, 0.61],
   },
 };
@@ -132,6 +132,25 @@ export function roadLine(g: Geo, H: number, road: Spot[]): Pt[] {
     }
   out.push(at(p.length - 1));
   return out;
+}
+
+/** What something standing on the ground covers in the picture. */
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  /** Where it stands. */
+  bottom: number;
+}
+
+/** Does it stand on or hide the village road (`line`, see `roadLine`) or one of the outer farm tracks? */
+export function coversRoad(g: Geo, W: number, line: Pt[], b: Box): boolean {
+  // the tracks lean inwards, so beside the plots the foot is the part closest to them
+  if (b.right > g.X(-0.012, b.bottom) && b.left < g.X(1.012, b.bottom)) return true;
+  return line.some((p) => {
+    const half = roadHalf(g, W, p.y);
+    return p.x > b.left && p.x < b.right && p.y + half > b.top && p.y - half < b.bottom;
+  });
 }
 
 export interface Car extends Pt {

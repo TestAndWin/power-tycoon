@@ -3,7 +3,7 @@ import { SEASON, type RegionKey } from '@power-tycoon/engine';
 import { h1, mix, shade } from './color.js';
 import type { Ctx, Frame, Light } from './frame.js';
 import { ROAD, type Season } from './palette.js';
-import { roadHalf, roadLine, spot, VILLAGE } from './village.js';
+import { coversRoad, roadHalf, roadLine, spot, VILLAGE } from './village.js';
 
 /** Background at the horizon: dunes and a lighthouse, an offshore platform, Spanish hills or the Alps. */
 export function drawFarScenery(fr: Frame): void {
@@ -270,7 +270,7 @@ export interface Standing {
   draw: () => void;
 }
 
-/** The trees left and right of the plots, in every region at other places; none on the village road or in a house. */
+/** The trees left and right of the plots, in every region at other places; none on or in front of a road or in a house. */
 export function edgeTrees(fr: Frame): Standing[] {
   const { ctx, W, H, r, g, se, mini } = fr,
     hz = g.hz,
@@ -286,7 +286,7 @@ export function edgeTrees(fr: Frame): Standing[] {
       x = edge + side * (8 + h1(i + 40 + seed) * (W / 2 - W * 0.47 * g.sc(y) - 6)),
       s = Math.max(5, W * 0.018 * g.sc(y));
     if (x < -10 || x > W + 10) continue;
-    if (line.some((p) => Math.abs(p.x - x) < s * 0.7 && Math.abs(p.y - y) < roadHalf(g, W, y) * 1.6)) continue;
+    if (coversRoad(g, W, line, { left: x - s, right: x + s, top: y - s * 3, bottom: y })) continue;
     if (built.some((p) => Math.abs(p.x - x) < s * 1.7 && y > p.y - s * 0.8 && y < p.y + s * 2.4)) continue;
     // slim cypresses between the round trees of the south
     const slim = r === 'ib' && h1(i + 60) > 0.55;
