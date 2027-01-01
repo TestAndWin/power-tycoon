@@ -46,6 +46,7 @@ packages/engine/   Pure game logic (rules, simulation, rule-based AI, player vie
 apps/api/          Fastify server: REST API, SQLite, serves the built web app
 apps/web/          Vite + TypeScript client (rendering, canvas scenes, minigames, sound)
 legacy/            Original single-file game. Reference only – do not modify, do not import.
+scripts/           Helpers for deploy.sh (choice of the base image)
 k8s/               Kubernetes manifests (MicroK8s)
 docs/              Architecture, API, ADRs, step plan
 ```

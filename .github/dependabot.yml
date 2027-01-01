@@ -1,5 +1,6 @@
 # Cool-down: new versions are proposed after 7 days, a compromised release is usually found by then.
 # Security updates are not delayed by it.
+# The Docker base image is chosen by deploy.sh (scripts/base-image.mjs).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -11,16 +12,6 @@ updates:
     groups:
       npm:
         patterns: ['*']
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    ignore:
-      # the Node version is a deliberate choice (.nvmrc)
-      - dependency-name: node
-        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

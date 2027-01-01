@@ -1,7 +1,8 @@
 # Build: engine + web + api, then a pruned production copy of the api package.
-# The base image is pinned by digest, so a build never picks up a fresh, unchecked image.
-# Dependabot proposes newer ones after a cool-down of 7 days (.github/dependabot.yml).
-FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
+# Pinned by digest. deploy.sh replaces it by the newest image that is at least 7 days old
+# (scripts/base-image.mjs); this one is the fallback and the minimum version.
+ARG BASE_IMAGE=node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+FROM ${BASE_IMAGE} AS base
 
 FROM base AS build
 RUN apk add --no-cache python3 make g++ \

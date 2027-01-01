@@ -52,8 +52,18 @@ prepare_data_dir() {
 
 build_image() {
     local TAR_FILE="${APP}.tar"
+    local pinned base
+    echo -e "\n${YELLOW}Choosing the base image (at least 7 days old)...${NC}"
+    pinned=$(sed -n 's/^ARG BASE_IMAGE=//p' Dockerfile)
+    base=$(docker run --rm -i "${pinned}" node --input-type=module - "${pinned}" < scripts/base-image.mjs) || base=""
+    if [ -z "${base}" ]; then
+        echo -e "${YELLOW}Selection failed, using the pinned image${NC}"
+        base="${pinned}"
+    fi
+    echo -e "${GREEN}Base image: ${base}${NC}"
+
     echo -e "\n${YELLOW}Building Docker image...${NC}"
-    docker build --no-cache -t ${IMAGE_NAME} .
+    docker build --no-cache --build-arg BASE_IMAGE="${base}" -t ${IMAGE_NAME} .
 
     echo -e "${YELLOW}Importing image to MicroK8s...${NC}"
     docker save ${IMAGE_NAME} > ${TAR_FILE}

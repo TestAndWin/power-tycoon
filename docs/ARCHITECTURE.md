@@ -351,7 +351,9 @@ Same pattern as `eat-hike-art` (MicroK8s on the eServer):
 
 - `Dockerfile`: multi-stage, `node:24` Alpine image pinned by digest, build tools for `better-sqlite3`, non-root user `1001`.
 - Dependency updates have a cool-down of 7 days (`cooldown` in `.github/dependabot.yml`, `minimumReleaseAge`
-  in `pnpm-workspace.yaml`). Base image updates arrive only by merging the Dependabot proposal and deploying.
+  in `pnpm-workspace.yaml`). `deploy.sh` builds on the newest Node 24 Alpine image that is at least 7 days old
+  (`scripts/base-image.mjs`) and prints its digest. The image pinned in the `Dockerfile` is the fallback if Docker
+  Hub does not answer, and the minimum version.
 - `deploy.sh`: `docker build` → `docker save` → `microk8s ctr image import` → `kubectl apply` → rollout restart.
 - `k8s/`: `namespace.yaml`, `configmap.yaml`, `deployment.yaml`, `service.yaml`, `networkpolicy.yaml`,
   `ingress.yaml`
