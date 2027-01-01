@@ -148,9 +148,10 @@ export function showStart(canContinue: boolean, name = 'Deichwatt AG', years = G
     `<header class="hero"><span class="label">Ab ${START_YEAR} · 5 oder 10 Jahre Energiewende</span><h2>${LOGO}Wattmogul</h2><p>Vier Konzerne, vier Regionen: pachten, genehmigen, bauen, ans Netz – und der Konkurrenz ab und zu eine Klage an den Hals hängen.</p></header><div class="startcard">
     <div class="foes"><span class="label">Deine Gegner</span><div class="foe-row">${[1, 2, 3].map((id) => `<div class="foe" style="--oc:var(--c${id})">${portrait(id, 44)}<span><b>${esc(RIVAL_TEXT[id]!.ceo)}</b><span class="muted">${esc(rivalProfile(id).name)}</span><i>„${esc(RIVAL_TEXT[id]!.motto)}“</i></span></div>`).join('')}</div></div>
     <div class="field-grid">
-      <label for="sName">Konzernname<input type="text" id="sName" value="${esc(name)}" maxlength="24"></label>
+      <label for="sName">Konzernname<input type="text" id="sName" value="${esc(name)}" maxlength="24" aria-describedby="sNameHint" autocomplete="off"></label>
       <label for="sYears">Spieldauer<select id="sYears">${GAME_YEAR_OPTIONS.map((y) => `<option value="${y}" ${y === years ? 'selected' : ''}>${GAME_LENGTH_TEXT[y]}</option>`).join('')}</select></label>
     </div>
+    <p class="muted fine" id="sNameHint">Der Konzernname wird auf dem Server gespeichert. Bitte denk dir einen aus und gib keinen echten Namen ein.</p>
     <label class="check"><input type="checkbox" id="sAuto"> Minispiele überspringen (Ergebnis wird ausgewürfelt)</label>
     <p class="muted fine">Alle Firmen und Personen im Spiel sind frei erfunden. Ereignisse nach 2026 sind fiktive Szenarien. Dein Spielstand liegt auf dem Server; nur dieser Browser kennt den Zugangsschlüssel.</p>
     <div class="foot start-foot"><div class="mlegal">${legalLinks()}</div><button class="btn" data-act="rules">So wird gespielt</button>${
