@@ -94,6 +94,8 @@ import type {
   RegionKey,
   SiteView,
   TrickType,
+  Outage,
+  Site,
 } from './types.js';
 
 /** The viewer's options for one action type (see `PlayerView.options`). */
@@ -122,6 +124,16 @@ function autoOdds(p: Player): NonNullable<PlayerView['autoOdds']> {
   const M = autoMinigame(true);
   const duel = M.cableDuel + EXEC_EFFECTS.grid.duelChance * execPower(p, 'grid');
   return { rotor: M.rotor, cable: M.cable, cableDuel: duel, frequency: M.frequency };
+}
+
+/** Cause of a fault; for older saves only an attack in the quarter just played is certain. */
+function outageOf(g: GameState, x: Site): Outage | 'unknown' {
+  if (x.outage) return x.outage;
+  const hack = g.news.find(
+    ({ year, q, event: e }) =>
+      e.type === 'trickSucceeded' && e.trick === 'hack' && e.siteId === x.id && (g.year - year) * 4 + g.q - q === 1,
+  );
+  return hack ? { cause: 'hack', year: hack.year, q: hack.q } : 'unknown';
 }
 
 /** Everything player `pid` may know about the game (hidden information removed). */
@@ -192,6 +204,7 @@ export function playerView(g: GameState, pid: PlayerId): PlayerView {
         value: Math.round(siteValue(x)),
         sellValue: sellValue(x),
         genEstimate: producing(x) ? genEstimate(g, x) : 0,
+        outage: x.fault ? outageOf(g, x) : null,
         storeRevenue: Math.round((myStore.get(x.id)?.own ?? 0) + (myStore.get(x.id)?.market ?? 0)),
         storeOwnMwh: Math.round(myStore.get(x.id)?.ownMwh ?? 0),
         storeCapacity: x.type && isStore(x.type) ? Math.round(storeCapacity(x)) : 0,

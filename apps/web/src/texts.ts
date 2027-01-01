@@ -10,6 +10,7 @@ import type {
   DetectiveLevel,
   ExecGrade,
   GameEvent,
+  OutageCause,
   HistoricDef,
   HistoricKey,
   HqLevel,
@@ -265,6 +266,13 @@ export function siteStatusText(code: SiteStatusCode, x: SiteView): string {
       return 'In Betrieb';
   }
 }
+
+/** What took a plant off the grid. */
+export const OUTAGE_NAME: Record<OutageCause, string> = {
+  technical: 'Technische Störung',
+  storm: 'Sturmschaden',
+  hack: 'Hackerangriff',
+};
 
 /** What is to do for an own site in this stage ("Handlungsbedarf"). */
 export const TODO_TEXT: Partial<Record<SiteStatusCode, string>> = {

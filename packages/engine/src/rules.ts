@@ -60,6 +60,7 @@ import type {
   PlantType,
   PlayerId,
   RegionKey,
+  OutageCause,
   Site,
   TrickType,
 } from './types.js';
@@ -154,6 +155,11 @@ export const surveyCost = (x: Site): number => (x.r === 'ns' ? 0.3e6 : 0.05e6);
 
 /** Owned, built and connected (a fault only pauses production). Works on sites and site views. */
 export const operating = (x: Pick<Site, 'owner' | 'built' | 'grid'>): boolean => x.owner >= 0 && x.built && x.grid;
+/** Takes a plant off the grid until it is repaired. */
+export function breakDown(g: Pick<GameState, 'year' | 'q'>, x: Site, cause: OutageCause): void {
+  x.fault = true;
+  x.outage = { cause, year: g.year, q: g.q };
+}
 /** Quarters until the end of the game, the current one included. */
 export const quartersLeft = (g: Pick<GameState, 'year' | 'q' | 'endYear'>): number =>
   Math.max(0, (g.endYear - g.year) * 4 - g.q);
@@ -458,6 +464,7 @@ export function resetSite(x: Site): void {
     grid: false,
     eff: 1,
     fault: false,
+    outage: undefined,
     curtail: 0,
     invested: 0,
     permitPaid: 0,

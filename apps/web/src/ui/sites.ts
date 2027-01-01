@@ -22,11 +22,12 @@ import {
   type RegionKey,
   type SiteView,
 } from '@power-tycoon/engine';
-import { esc, gwh, money, mwh, pct, QN, quarters } from '../format.js';
+import { esc, gwh, money, mwh, pct, QN, qStr, quarters } from '../format.js';
 import { playerColor } from '../players.js';
 import { focusCamera, geo, quad, redrawStill } from '../scene/index.js';
 import { UI } from '../state.js';
 import {
+  OUTAGE_NAME,
   DUEL_HINT,
   feedText,
   partialText,
@@ -319,7 +320,9 @@ function detail(): string {
   if (!x) return regionDesk();
   const s = siteStatus(x),
     own = x.owner >= 0,
-    mine = x.owner === v.playerId;
+    mine = x.owner === v.playerId,
+    // a stopped plant says why, also after the end of the game when its fault counts no more
+    down = operating(x) ? x.own?.outage : null;
   const o = own ? v.players[x.owner]! : null;
   const band = own
     ? `<div class="oband" style="--oc:${playerColor(x.owner)}">${crest(x.owner, 34)}<span><span class="label">${mine ? 'Deine Fläche' : 'Gepachtet von'}</span><b>${esc(o!.name)}</b></span></div>`
@@ -346,6 +349,8 @@ function detail(): string {
       f += isStore(x.type)
         ? `<dt>Ertrag/Quartal ${info(storeFeeders(x.r))}</dt><dd>≈ ${money(x.own.storeRevenue, true)}</dd><dt>Eigener Strom</dt><dd>≈ ${mwh(x.own.storeOwnMwh)} von ${mwh(x.own.storeCapacity)}</dd>`
         : `<dt>Erzeugung ${QN[v.q]}</dt><dd>≈ ${mwh(x.own.genEstimate)}</dd>`;
+    if (down)
+      f += `<dt>Steht still</dt><dd>${down === 'unknown' ? 'Störung' : `${OUTAGE_NAME[down.cause]} · ${qStr(down.year, down.q)}`}</dd>`;
     f += `<dt>Wert</dt><dd>${money(x.own.value, true)}</dd>`;
   }
   if (x.intel && x.type) {
@@ -491,7 +496,7 @@ function detail(): string {
         `<button class="btn" data-act="trickGo" data-v="${x.id}|${lt}"><span>Lobby-Aktion planen …</span></button>`,
       );
   }
-  return `${band}<div class="phead"><h3>${siteName(x)}</h3><span class="chip ${s.k}">${s.t}</span></div><dl class="facts">${f}</dl>${yields(x)}${mine ? stamps(x) : ''}<div class="actions">${a.join('')}</div><button class="linkish backlist" data-act="sel" data-v="">← Übersicht ${REGION_TEXT[x.r].name}</button>`;
+  return `${band}<div class="phead"><h3>${siteName(x)}</h3><span class="chip ${down ? 'bad' : s.k}">${down && !x.fault ? 'Außer Betrieb' : s.t}</span></div><dl class="facts">${f}</dl>${yields(x)}${mine ? stamps(x) : ''}<div class="actions">${a.join('')}</div><button class="linkish backlist" data-act="sel" data-v="">← Übersicht ${REGION_TEXT[x.r].name}</button>`;
 }
 
 /** The stamps on the papers of an own site: lease contract and the authority's decision. */

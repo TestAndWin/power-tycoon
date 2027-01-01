@@ -6,6 +6,13 @@ export type RegionKey = 'nd' | 'ns' | 'ib' | 'al';
 export type PlantType = 'wind' | 'off' | 'solar' | 'batt' | 'hydro' | 'pump';
 export type PlantClass = 'wind' | 'solar' | 'store' | 'hydro';
 export type TrickType = 'klage' | 'bi' | 'hack';
+export type OutageCause = 'technical' | 'storm' | 'hack';
+/** What took a plant off the grid, and the quarter it happened in. */
+export interface Outage {
+  cause: OutageCause;
+  year: number;
+  q: number;
+}
 /** `std`: the plant as in the data table; `large`: more capacity for more money and grid (see `LARGE`). */
 export type PlantSize = 'std' | 'large';
 export type DetectiveLevel = 'basic' | 'pro';
@@ -33,6 +40,8 @@ export interface Site {
   grid: boolean;
   eff: number;
   fault: boolean;
+  /** Why and when the latest fault began; only meaningful while `fault` is set, missing in older saves. */
+  outage?: Outage;
   curtail: number;
   /** Book value parts: paid for building (and repowering), for the permit of the current plant, for the grid. */
   invested: number;
@@ -562,6 +571,11 @@ export interface SiteView {
     value: number;
     sellValue: number;
     genEstimate: number;
+    /**
+     * The plant stands still because of a fault or an attack (null = no). Unlike `fault` also set after the end of
+     * the game, to explain the missing output. `unknown`: a save from before the cause was recorded.
+     */
+    outage: Outage | 'unknown' | null;
     /** Expected storage revenue per quarter (own and market part). */
     storeRevenue: number;
     /** Expected MWh per quarter the storage takes from own plants in the region. */

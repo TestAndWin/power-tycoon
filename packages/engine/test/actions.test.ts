@@ -423,7 +423,13 @@ describe('lobby tricks', () => {
       g.rng = seed;
       const h = applyAction(g, 0, { type: 'lobby', trick: 'hack', siteId: 'nd0' });
       if (h.ok && h.events[0]!.type === 'trickSucceeded') {
-        expect(site(h.state, 'nd0').fault).toBe(true);
+        const x = site(h.state, 'nd0');
+        expect(x.fault).toBe(true);
+        // the owner sees why the plant stands still, even after the end of the game
+        h.state.over = 'time';
+        const own = playerView(h.state, x.owner as number).sites.find((s) => s.id === 'nd0')!;
+        expect(own.fault).toBe(false);
+        expect(own.own!.outage).toEqual({ cause: 'hack', year: g.year, q: g.q });
         break;
       }
     }

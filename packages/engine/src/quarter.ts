@@ -37,6 +37,7 @@ import {
   storeIncome,
   updateSpread,
   worth,
+  breakDown,
 } from './rules.js';
 import type {
   Action,
@@ -255,7 +256,7 @@ function produce(g: GameState, price: number, out: GameEvent[]): Map<PlayerId, O
       continue;
     }
     if (r() < 0.025 && !isLastQuarter(g)) {
-      x.fault = true;
+      breakDown(g, x, 'technical');
       out.push({ type: 'plantFault', playerId: x.owner, siteId: x.id, cause: 'technical' });
       continue;
     }

@@ -69,6 +69,7 @@ import {
   trickOdds,
   trickTargets,
   unreservedGrid,
+  breakDown,
 } from './rules.js';
 import type {
   Action,
@@ -137,7 +138,7 @@ function applyTrick(g: GameState, type: TrickType, x: Site): void {
       x.killed = true;
     }
   } else if (type === 'bi') x.curtail = 2;
-  else x.fault = true;
+  else breakDown(g, x, 'hack');
 }
 
 const HANDLERS: { [K in ActionType]: Handler<ActionOf<K>> } = {

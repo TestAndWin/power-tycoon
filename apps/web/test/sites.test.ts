@@ -56,4 +56,32 @@ describe('site detail', () => {
     expect(html('ib1')).toContain('Wieder einschalten');
     expect(html('ib0')).toContain('Einspeisung erhöhen: +25 MW');
   });
+
+  it('says why a plant delivers nothing, also after the end of the game', () => {
+    const g = createGame({ companyName: 'Test AG', autoMinigames: true, seed: 7 });
+    const x = g.sites.find((s) => s.id === 'ns1')!;
+    Object.assign(x, { owner: 0, type: 'off', permit: 'approved', built: true, grid: true });
+    const html = () => {
+      S.view = playerView(g, 0);
+      Object.assign(UI, { region: 'ns', sel: 'ns1' });
+      return vSites();
+    };
+    expect(html()).not.toContain('Steht still');
+    g.over = 'time';
+    expect(html()).not.toContain('Steht still');
+    x.fault = true;
+    expect(html()).toContain('<dt>Steht still</dt><dd>Störung</dd>');
+    Object.assign(g, { year: 2036, q: 0 });
+    g.news.unshift({
+      year: 2035,
+      q: 3,
+      event: { type: 'trickSucceeded', actorId: 1, targetId: 0, trick: 'hack', siteId: 'ns1', suspected: true },
+    });
+    expect(html()).toContain('<dt>Steht still</dt><dd>Hackerangriff · Q4 2035</dd>');
+    expect(html()).toContain('Außer Betrieb</span>');
+    g.over = false;
+    x.outage = { cause: 'storm', year: 2035, q: 2 };
+    expect(html()).toContain('<dt>Steht still</dt><dd>Sturmschaden · Q3 2035</dd>');
+    expect(html()).toContain('Störung!</span>');
+  });
 });

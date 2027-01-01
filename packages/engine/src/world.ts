@@ -2,7 +2,7 @@
 import { historicFor, REGION_KEYS, STORM_FAULT, WORLD_EVENT_CHANCE, WORLD_EVENTS, type HistoricDef } from './data.js';
 import { emit } from './events.js';
 import { pick, randomOf } from './rng.js';
-import { isLastQuarter, operating } from './rules.js';
+import { breakDown, isLastQuarter, operating } from './rules.js';
 import type { GameEvent, GameState, WorldEventKey } from './types.js';
 
 /** Resets the quarter's effects (`g.fx`), then applies the historic event of this quarter and maybe a random one. */
@@ -36,7 +36,7 @@ function randomEvent(g: GameState, out: GameEvent[]): void {
   if (key === 'stormSeries' && !isLastQuarter(g))
     for (const x of g.sites) {
       if (operating(x) && x.type === 'off' && r() < STORM_FAULT) {
-        x.fault = true;
+        breakDown(g, x, 'storm');
         out.push({ type: 'plantFault', playerId: x.owner, siteId: x.id, cause: 'storm' });
       }
     }
