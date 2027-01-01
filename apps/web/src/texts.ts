@@ -213,6 +213,7 @@ export const ERROR_TEXT: Record<string, string> = {
   unauthorized: 'Kein Zugriff auf diesen Spielstand.',
   notFound: 'Spielstand nicht gefunden.',
   rateLimited: 'Zu viele Anfragen. Bitte kurz warten.',
+  serverFull: 'Gerade sind zu viele Spiele gespeichert. Bitte später erneut versuchen.',
   badRequest: 'Ungültige Anfrage.',
   network: 'Keine Verbindung zum Server.',
   internalError: 'Serverfehler. Bitte später erneut versuchen.',

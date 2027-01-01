@@ -80,9 +80,18 @@ export class GameRepo {
     return res.changes === 1;
   }
 
-  /** Deletes games not updated for `days` days. Returns the number of deleted games. */
-  cleanup(days: number, now: Date = new Date()): number {
-    const cutoff = new Date(now.getTime() - days * 86400_000).toISOString();
-    return this.db.prepare('DELETE FROM games WHERE updated_at < ?').run(cutoff).changes;
+  count(): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM games').get() as { n: number }).n;
+  }
+
+  /**
+   * Deletes games not updated for `days` days, and games without a single move (still version 1)
+   * after `unplayedDays` days. Returns the number of deleted games.
+   */
+  cleanup(days: number, unplayedDays: number, now: Date = new Date()): number {
+    const cutoff = (d: number) => new Date(now.getTime() - d * 86400_000).toISOString();
+    return this.db
+      .prepare('DELETE FROM games WHERE updated_at < ? OR (version = 1 AND updated_at < ?)')
+      .run(cutoff(days), cutoff(unplayedDays)).changes;
   }
 }

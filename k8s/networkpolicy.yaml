@@ -1,0 +1,27 @@
+# The game only answers requests from the ingress and never opens a connection itself.
+# Health probes come from the node and are not affected. The selector names the app, so that
+# cert-manager's temporary challenge pods in this namespace keep working.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: power-tycoon
+  namespace: power-tycoon
+  labels:
+    app.kubernetes.io/name: power-tycoon
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: power-tycoon
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              # namespace of the MicroK8s ingress addon
+              kubernetes.io/metadata.name: ingress
+      ports:
+        - port: 3000
+          protocol: TCP
+  egress: []

@@ -138,6 +138,38 @@ describe('POST /api/games', () => {
     expect(codes).toEqual([201, 201, 429]);
     await limited.close();
   });
+  it('refuses new games when the database is full', async () => {
+    const full = await buildApp({ dbFile: join(dir, 'full.db'), maxGames: 1 });
+    const create = () =>
+      full.inject({ method: 'POST', url: '/api/games', payload: { companyName: 'X', autoMinigames: true } });
+    expect((await create()).statusCode).toBe(201);
+    const res = await create();
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual({ error: 'serverFull' });
+    await full.close();
+  });
+});
+
+describe('logging', () => {
+  it('contains no IP address, game id or token', async () => {
+    const lines: string[] = [];
+    const logged = await buildApp({
+      dbFile: join(dir, 'log.db'),
+      logger: true,
+      logStream: { write: (l) => void lines.push(l) },
+    });
+    const headers = { 'x-forwarded-for': '203.0.113.7' };
+    const payload = { companyName: 'Erika Muster', autoMinigames: true };
+    const g = (await logged.inject({ method: 'POST', url: '/api/games', payload, headers })).json();
+    for (const h of [headers, { ...headers, ...auth(g.token) }])
+      await logged.inject({ method: 'GET', url: `/api/games/${g.gameId}`, headers: h });
+    await logged.inject({ method: 'GET', url: '/erika@example.com', headers });
+    await logged.close();
+    const log = lines.join('');
+    expect(log).toContain('/api/games/:id');
+    for (const secret of ['203.0.113.7', '127.0.0.1', g.gameId, g.token, 'Erika', 'erika@'])
+      expect(log).not.toContain(secret);
+  });
 });
 
 describe('auth', () => {
@@ -254,7 +286,11 @@ describe('actions', () => {
 describe('end-quarter', () => {
   it('returns the report and rival actions and ends with gameOver', async () => {
     const strat: OpponentStrategy = { decide: async (v) => (v.turn === 0 ? [{ type: 'survey', siteId: 'ns3' }] : []) };
-    const app2 = await buildApp({ dbFile: join(dir, 'eq.db'), opponents: () => [strat, idle, idle] });
+    const app2 = await buildApp({
+      quarterLimit: 100,
+      dbFile: join(dir, 'eq.db'),
+      opponents: () => [strat, idle, idle],
+    });
     const g = (
       await app2.inject({ method: 'POST', url: '/api/games', payload: { companyName: 'X', autoMinigames: true } })
     ).json();
@@ -292,6 +328,16 @@ describe('end-quarter', () => {
     await app2.close();
   });
 
+  it('has its own rate limit', async () => {
+    const limited = await buildApp({ dbFile: join(dir, 'q.db'), quarterLimit: 1, opponents: () => [idle, idle, idle] });
+    const payload = { companyName: 'X', autoMinigames: true };
+    const g = (await limited.inject({ method: 'POST', url: '/api/games', payload })).json();
+    const end = () =>
+      limited.inject({ method: 'POST', url: `/api/games/${g.gameId}/end-quarter`, headers: auth(g.token) });
+    expect((await end()).statusCode).toBe(200);
+    expect((await end()).statusCode).toBe(429);
+    await limited.close();
+  });
   it('serializes concurrent requests per game', async () => {
     const g = await newGame({ companyName: 'X', autoMinigames: true });
     const results = await Promise.all([
@@ -315,8 +361,15 @@ describe('storage', () => {
     const state = { over: false } as never;
     repo.insert('old', 'h', state, new Date('2020-01-01'));
     repo.insert('new', 'h', state, new Date());
-    expect(repo.cleanup(180)).toBe(1);
+    const tenDaysAgo = new Date(Date.now() - 10 * 86400_000);
+    repo.insert('unplayed', 'h', state, tenDaysAgo);
+    repo.insert('played', 'h', state, tenDaysAgo);
+    repo.save('played', 1, state, tenDaysAgo);
+    expect(repo.cleanup(180, 7)).toBe(2);
     expect(repo.get('old')).toBeNull();
+    expect(repo.get('unplayed')).toBeNull();
+    expect(repo.get('played')).not.toBeNull();
+    expect(repo.count()).toBe(2);
     expect(repo.get('new')).not.toBeNull();
     expect(repo.save('new', 99, state)).toBe(false);
     expect(repo.save('new', 1, state)).toBe(true);

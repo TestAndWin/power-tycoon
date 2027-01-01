@@ -26,7 +26,7 @@ player may know about the rivals. Add `GET /api/games/:id/rivals` only if the vi
 `years` (`5` | `10`) is the game length, optional, default `10` (the 3-year game was removed; stored ones keep playing); the historic milestones are squeezed into
 it. There is one difficulty; a `difficulty` sent by older clients is ignored.
 The token is returned **only here**. The client stores `{ gameId, token }` in `localStorage`.
-Rate limit: 10 new games per IP per hour.
+Rate limit: 10 new games per IP per hour. `503` `serverFull` if 10,000 games are stored.
 
 ## `GET /api/games/:id`
 
@@ -127,6 +127,7 @@ only the transport changes.
 | `404` | unknown game |
 | `409` | state conflict (challenge open, game over) |
 | `422` | action violates a rule (`insufficientFunds`, `siteTaken`, `noGridCapacity`, `trickLimit`, …) |
-| `429` | rate limit (`{ "error": "rateLimited" }`) |
+| `429` | rate limit (`{ "error": "rateLimited" }`): 600 requests, 30 ended quarters per IP per minute |
+| `503` | too many stored games (`serverFull`) |
 
 Error codes are English identifiers; the web app maps them to German messages.

@@ -8,6 +8,8 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: 'letsencrypt-prod'
     nginx.ingress.kubernetes.io/proxy-body-size: '64k'
+    # the access log would store the players' IP addresses
+    nginx.ingress.kubernetes.io/enable-access-log: 'false'
 spec:
   ingressClassName: public
   rules:

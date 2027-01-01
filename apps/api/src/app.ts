@@ -29,6 +29,8 @@ export interface AppOptions {
   /** Directory with the built web app; served under "/" if it exists. */
   webRoot?: string;
   logger?: boolean;
+  /** Where the log lines go (default: stdout). */
+  logStream?: { write(line: string): void };
   /** Rivals for a game (default: three smart rivals). */
   opponents?: (state: GameState) => OpponentStrategy[];
   /** Max new games per IP per hour. */
@@ -40,8 +42,14 @@ export interface AppOptions {
    * proxies would take the left-most, client-controlled X-Forwarded-For entry as the IP.
    */
   trustProxy?: number;
+  /** Max ended quarters per IP per minute (by far the most expensive call). */
+  quarterLimit?: number;
   /** Delete games not updated for this many days. */
   retentionDays?: number;
+  /** Delete games without a single move after this many days. */
+  unplayedDays?: number;
+  /** Max stored games; the database shares its disk with the other apps on the server. */
+  maxGames?: number;
 }
 
 const HUMAN = 0;
@@ -72,11 +80,16 @@ class HttpError extends Error {
   }
 }
 
+/** Logged per request: no IP address, and the route pattern instead of the URL, which contains the game id. */
+const logRequest = (req: FastifyRequest) => ({ method: req.method, route: req.routeOptions?.url ?? 'unknown' });
+
 const defaultOpponents = (): OpponentStrategy[] => opponentsFor();
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance & { db: Db }> {
   const app = Fastify({
-    logger: opts.logger ? { redact: ['req.headers.authorization'] } : false,
+    logger: opts.logger
+      ? { serializers: { req: logRequest }, ...(opts.logStream ? { stream: opts.logStream } : {}) }
+      : false,
     trustProxy: (_addr: string, hop: number) => hop < (opts.trustProxy ?? 1),
     bodyLimit: 16 * 1024,
     // no type coercion: it would turn boolean minigame outcomes into 0/1 (number | boolean union)
@@ -87,13 +100,16 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance & { db
   const lock = new KeyedLock();
   const opponents = opts.opponents ?? defaultOpponents;
   const retention = opts.retentionDays ?? 180;
+  const unplayed = opts.unplayedDays ?? 7;
+  // a game grows to about 35 KB, so this is at most about 350 MB
+  const maxGames = opts.maxGames ?? 10_000;
 
   app.decorate('db', db);
   app.addHook('onClose', async () => db.close());
 
   // cleanup of old games on startup and daily
   const cleanup = () => {
-    const n = repo.cleanup(retention);
+    const n = repo.cleanup(retention, unplayed);
     if (n) app.log.info({ deleted: n }, 'deleted old games');
   };
   cleanup();
@@ -157,6 +173,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance & { db
       config: { rateLimit: { max: opts.createLimit ?? 10, timeWindow: '1 hour' } },
     },
     async (req, reply) => {
+      if (repo.count() >= maxGames) throw new HttpError(503, 'serverFull');
       const state = createGame({
         companyName: req.body.companyName,
         autoMinigames: req.body.autoMinigames,
@@ -191,7 +208,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance & { db
     });
   });
 
-  app.post('/api/games/:id/end-quarter', { schema: { params: GameParams } }, async (req) => {
+  const quarterOpts = {
+    schema: { params: GameParams },
+    config: { rateLimit: { max: opts.quarterLimit ?? 30, timeWindow: '1 minute' } },
+  };
+  app.post('/api/games/:id/end-quarter', quarterOpts, async (req) => {
     const id = req.params.id;
     authorize(req, id);
     return lock.run(id, async () => {

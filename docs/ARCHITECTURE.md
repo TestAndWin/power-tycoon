@@ -267,7 +267,8 @@ CREATE TABLE games (
 - Migrations: a numbered list of SQL strings applied at startup (`PRAGMA user_version`). No ORM.
 - No compatibility with older saved games while the game is not live: a change of the `GameState` shape needs a
   fresh database. Once it is live, bump `GameState.v` and migrate old JSON on load.
-- Cleanup job on startup + daily: delete games not updated for 180 days.
+- Cleanup job on startup + daily: delete games not updated for 180 days, and games without a
+  single move after 7 days. At most 10,000 games are stored (about 350 MB), then new ones get `503`.
 - Backup: `sqlite3 .backup` via a host cron job (documented in README, not part of the app).
 
 ## Web app (`apps/web`)
@@ -350,7 +351,8 @@ Same pattern as `eat-hike-art` (MicroK8s on the eServer):
 
 - `Dockerfile`: multi-stage, `node:24-alpine`, build tools for `better-sqlite3`, non-root user `1001`.
 - `deploy.sh`: `docker build` → `docker save` → `microk8s ctr image import` → `kubectl apply` → rollout restart.
-- `k8s/`: `namespace.yaml`, `configmap.yaml`, `deployment.yaml`, `service.yaml`, `ingress.yaml`
+- `k8s/`: `namespace.yaml`, `configmap.yaml`, `deployment.yaml`, `service.yaml`, `networkpolicy.yaml`,
+  `ingress.yaml`
   (step 2 adds `secret.yaml.example` for the `ANTHROPIC_API_KEY`).
 - Namespace `power-tycoon`, `replicas: 1`, `strategy: Recreate` (SQLite must never have two writers).
 - Data: hostPath `/srv/power-tycoon/data` → `/data`.
@@ -361,3 +363,8 @@ Same pattern as `eat-hike-art` (MicroK8s on the eServer):
   later only links to the new host, no iframe.
 - The API trusts exactly one proxy hop (`TRUST_PROXY=1`, the ingress) for the client IP used by the
   rate limits.
+- Privacy: no IP address is stored. The rate limits keep it in memory only, the app logs method and route
+  pattern (no IP, no game id), and the ingress access log is off for this host. nginx may still name the
+  client in its error log. The only free text in the database is the company name.
+- `networkpolicy.yaml`: only the ingress reaches the app, the app itself cannot open connections. Step 2
+  (LLM rivals) needs an egress rule for DNS and HTTPS.

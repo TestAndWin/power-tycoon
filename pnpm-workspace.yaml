@@ -5,3 +5,7 @@ packages:
 onlyBuiltDependencies:
   - better-sqlite3
   - esbuild
+
+overrides:
+  # @fastify/static 11.0.0 still asks for glob 14 (GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3)
+  glob@<15.0.14: ^15.0.14
